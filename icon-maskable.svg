@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#d9682b"/><rect x="132" y="185" width="248" height="164" rx="35" fill="#fff8f0"/><rect x="207" y="156" width="98" height="53" rx="16" fill="#fff8f0"/><circle cx="256" cy="270" r="51" fill="#d9682b"/><circle cx="256" cy="270" r="30" fill="#fff8f0"/><circle cx="331" cy="217" r="11" fill="#f2b134"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="url(#bg)"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F59A5B"/><stop offset="1" stop-color="#D4552A"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE2B8"/><stop offset="1" stop-color="#FFC48A"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#7a2a0c" flood-opacity="0.35"/>
+    </filter>
+    <clipPath id="ph"><rect x="158" y="128" width="196" height="186" rx="8"/></clipPath>
+  </defs>
+  <g transform="translate(256 256) scale(0.78) rotate(-7) translate(-256 -256)">
+    <rect x="136" y="106" width="240" height="300" rx="20" fill="#FFFBF5" filter="url(#sh)"/>
+    <g clip-path="url(#ph)">
+      <rect x="158" y="128" width="196" height="186" fill="url(#sky)"/>
+      <circle cx="300" cy="182" r="26" fill="#FFF6E2"/>
+      <path d="M150 300 L220 222 L262 262 L300 226 L362 296 L362 330 L150 330 Z" fill="#E8834F"/>
+      <path d="M150 314 L206 270 L250 300 L292 276 L362 318 L362 330 L150 330 Z" fill="#C9542B"/>
+    </g>
+    <path d="M256 384 c-4 -4 -26 -18 -26 -33 c0 -9 7 -15 15 -15 c5 0 9 3 11 7 c2 -4 6 -7 11 -7 c8 0 15 6 15 15 c0 15 -22 29 -26 33 z" fill="#E4573A"/>
+  </g></svg>

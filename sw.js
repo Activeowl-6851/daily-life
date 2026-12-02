@@ -1,5 +1,5 @@
 // 离线缓存：网页本体优先用网络（保证拿到最新版），没网络时用缓存
-const CACHE = 'daily-life-v2';
+const CACHE = 'daily-life-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon.svg', './apple-touch-icon.png'];
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 
