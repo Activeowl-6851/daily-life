@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="我的日常">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
-<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="icon" href="icon-192.png?v=4">
 <title>我的日常</title>
 <script>
 /* ================= ① Supabase 设置（只需要改这里） =================
@@ -74,6 +74,11 @@ input,textarea,select{font:inherit;color:inherit}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chips.sub .chip{font-size:13px;padding:3px 10px}
 .chips.sub .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hist-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:2px 0 2px}
+.hist-row #histStats{flex:1}
+.hist-date{font-size:13px;padding:3px 10px}
+.hist-date input{border:0;background:none;font-size:13px;padding:0;width:112px;outline:none;color:inherit}
+.month{margin:26px 0 0;font-size:20px;font-weight:700}
 
 main{padding:4px 16px calc(120px + var(--safe-b));max-width:680px;margin:0 auto}
 .banner{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:14px;width:100%;text-align:left}
@@ -231,12 +236,17 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
     <input class="search" id="search" type="search" placeholder="搜索文字…" hidden>
     <div class="chips" id="tabs">
       <button class="chip on" data-tab="all">全部</button>
-      <button class="chip" data-tab="mine">我的</button>
       <button class="chip" data-tab="friends">👫 好友</button>
       <button class="chip" data-tab="circle">👨‍👩‍👧 圈子</button>
       <button class="chip" data-tab="public">🌏 广场</button>
+      <button class="chip" data-tab="private">🔒 自己</button>
+      <button class="chip" data-tab="history">📜 历史</button>
     </div>
     <div class="chips sub" id="circleTabs" hidden></div>
+    <div id="histBar" hidden>
+      <div class="chips sub" id="histVis"></div>
+      <div class="hist-row"><span id="histStats"></span><label class="chip hist-date">📅 <input type="date" id="histDate" aria-label="跳到日期"></label><button class="chip" id="histDateClear" hidden>✕</button></div>
+    </div>
   </header>
   <main>
     <div id="banners"></div>
@@ -716,7 +726,8 @@ const Composer = {
     this.items = entry ? entry.items.map(it => ({ ...it })) : [];
     this.removed = [];
     this.mood = entry ? entry.mood || '' : '';
-    this.vis = entry ? entry.visibility : store.get('lastVis', 'friends');
+    const tabVis = { friends: 'friends', circle: 'circle', public: 'public', private: 'private' }[App.tab];
+    this.vis = entry ? entry.visibility : (tabVis || store.get('lastVis', 'friends'));
     this.timeTouched = false;
     $('#cTitle').textContent = entry ? '编辑记录' : '新记录';
     $('#cSave').textContent = entry ? '保存' : '发布';
@@ -822,7 +833,10 @@ const Composer = {
       const isEdit = !!this.editId;
       this.saving = false;
       this.close(true);
-      toast(isEdit ? '已更新' : `已发布 ✓（${VIS[row.visibility].icon} ${row.visibility === 'circle' ? Social.circleName(circleId) : VIS[row.visibility].label}）`);
+      const where = `${VIS[row.visibility].icon} ${row.visibility === 'circle' ? Social.circleName(circleId) : VIS[row.visibility].label}`;
+      const tabOf = { private: 'private', friends: 'friends', circle: 'circle', public: 'public' }[row.visibility];
+      if (App.shows(row.visibility, circleId)) toast(isEdit ? '已更新' : `已发布 ✓（${where}）`);
+      else toast(`${isEdit ? '已更新' : '已发布 ✓'}（${where}）`, 5000, '去看看', () => App.setTab(tabOf, circleId || undefined));
       App.reload();
     } catch (e) {
       if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded).catch(() => {});
@@ -1112,6 +1126,34 @@ const Legacy = {
   },
 };
 
+/* ============ 历史记录 ============ */
+const Hist = {
+  vis: '', date: '', counts: null,
+  dayEnd() { const [y, m, d] = this.date.split('-').map(Number); return new Date(y, m - 1, d + 1).toISOString(); },
+  async load() {
+    try {
+      const rows = await ok(sb.from('entries').select('visibility,ts').eq('user_id', ME.id).order('ts', { ascending: true }).limit(10000));
+      const c = { '': rows.length, private: 0, friends: 0, circle: 0, public: 0 };
+      for (const r of rows) c[r.visibility] = (c[r.visibility] || 0) + 1;
+      this.counts = c;
+      const days = new Set(rows.map(r => dayKey(Date.parse(r.ts)))).size;
+      const first = rows.length ? new Date(Date.parse(rows[0].ts)) : null;
+      $('#histStats').textContent = rows.length ? `共 ${rows.length} 条 · ${days} 天 · 从 ${first.getFullYear()}年${first.getMonth() + 1}月${first.getDate()}日开始` : '还没有记录';
+      this.renderChips();
+    } catch (_) {}
+  },
+  renderChips() {
+    const box = $('#histVis'); box.textContent = '';
+    const c = this.counts || {};
+    const opts = [['', '全部'], ['private', '🔒 自己'], ['friends', '👫 好友'], ['circle', '👨‍👩‍👧 圈子'], ['public', '🌏 所有人']];
+    for (const [v, label] of opts) {
+      box.append(h('button', { class: 'chip' + (this.vis === v ? ' on' : ''), onclick: () => { this.vis = v; this.renderChips(); App.reload(); } }, label + (c[v] != null ? ` ${c[v]}` : '')));
+    }
+  },
+};
+$('#histDate').addEventListener('change', e => { Hist.date = e.target.value; $('#histDateClear').hidden = !Hist.date; App.reload(); scrollTo(0, 0); });
+$('#histDateClear').onclick = () => { Hist.date = ''; $('#histDate').value = ''; $('#histDateClear').hidden = true; App.reload(); };
+
 /* ============ 主画面 ============ */
 const PAGE = 20;
 const App = {
@@ -1137,7 +1179,7 @@ const App = {
       return;
     }
     const saved = store.get('tab', 'all');
-    this.tab = ['all', 'mine', 'friends', 'circle', 'public'].includes(saved) ? saved : 'all';
+    this.tab = saved === 'mine' ? 'history' : (['all', 'friends', 'circle', 'public', 'private', 'history'].includes(saved) ? saved : 'all');
     this.circleId = store.get('circleTab', '');
     this.renderCircleTabs();
     this.markTabs();
@@ -1163,6 +1205,7 @@ const App = {
   markTabs() {
     document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     $('#circleTabs').hidden = this.tab !== 'circle' || Social.circles.length < 2;
+    $('#histBar').hidden = this.tab !== 'history';
     document.querySelectorAll('#circleTabs [data-cid]').forEach(b => b.classList.toggle('on', b.dataset.cid === this.circleId));
   },
   renderCircleTabs() {
@@ -1179,18 +1222,32 @@ const App = {
   },
   query() {
     let q = sb.from('entries').select('id,user_id,ts,text,mood,visibility,circle_id,items').order('ts', { ascending: false }).limit(PAGE);
+    const me = ME.id;
     if (this.cursor) q = q.lt('ts', this.cursor);
+    else if (this.tab === 'history' && Hist.date) q = q.lt('ts', Hist.dayEnd());
     if (this.q) q = q.ilike('text', `%${this.q.replace(/[\\%_]/g, m => '\\' + m)}%`);
-    if (this.tab === 'mine') q = q.eq('user_id', ME.id);
-    else if (this.tab === 'friends') q = q.in('user_id', Social.friends);
+    if (this.tab === 'all') q = q.or(`user_id.neq.${me},visibility.neq.private`);           // 全部：不含自己的私人记录
+    else if (this.tab === 'friends') q = q.eq('visibility', 'friends');                      // 好友：好友发给好友的 + 自己发给好友的（权限规则会挡掉别人的）
     else if (this.tab === 'circle') q = q.eq('visibility', 'circle').eq('circle_id', this.circleId);
     else if (this.tab === 'public') q = q.eq('visibility', 'public');
+    else if (this.tab === 'private') q = q.eq('user_id', me).eq('visibility', 'private');
+    else if (this.tab === 'history') { q = q.eq('user_id', me); if (Hist.vis) q = q.eq('visibility', Hist.vis); }
     return q;
   },
-  async reload() { this.rows = []; this.cursor = null; this.done = false; this.seq++; this.render(); await this.more(); },
+  // 这个可见范围的记录，会不会出现在目前的分页
+  shows(vis, cid) {
+    if (this.tab === 'history') return true;
+    if (this.tab === 'all') return vis !== 'private';
+    if (this.tab === 'circle') return vis === 'circle' && cid === this.circleId;
+    return this.tab === vis;
+  },
+  async reload() {
+    this.rows = []; this.cursor = null; this.done = false; this.seq++; this.render();
+    if (this.tab === 'history') Hist.load();
+    await this.more();
+  },
   async more() {
     if (this.done || !ME) return;
-    if (this.tab === 'friends' && !Social.friends.length) { this.done = true; this.render(); return; }
     if (this.tab === 'circle' && !this.circleId) { this.done = true; this.render(); return; }
     const seq = this.seq;
     this.loadingNow = true; $('#loading').hidden = false; $('#moreBtn').hidden = true; $('#empty').hidden = true;
@@ -1225,9 +1282,13 @@ const App = {
     Player.stop();
     const list = $('#list'); list.textContent = '';
     $('#loading').hidden = !this.loadingNow;
-    let last = '';
+    let last = '', lastMonth = '';
     for (const e of this.rows) {
       const k = dayKey(e.tsMs);
+      if (this.tab === 'history' && k.slice(0, 7) !== lastMonth) {
+        lastMonth = k.slice(0, 7);
+        list.append(h('div', { class: 'month', text: `${+k.slice(0, 4)}年${+k.slice(5, 7)}月` }));
+      }
       if (k !== last) { last = k; const [a, b] = dayLabel(k); list.append(h('div', { class: 'day' }, h('h2', { text: a }), h('span', { text: b }))); }
       list.append(this.card(e));
     }
@@ -1235,7 +1296,10 @@ const App = {
     $('#empty').hidden = true;
     if (!this.rows.length && !this.loadingNow && this.done) {
       if (this.q) this.showEmpty('🔍', '没有找到符合的记录');
-      else if (this.tab === 'friends' && !Social.friends.length) this.showEmpty('👫', '还没有好友。分享你的好友码，或输入朋友的好友码。', h('button', { class: 'btn sm', onclick: () => Panel.open('friends') }, '加好友'));
+      else if (this.tab === 'friends' && !Social.friends.length) this.showEmpty('👫', '还没有好友。分享你的好友码，或输入朋友的好友码。你发给好友的记录也会出现在这里。', h('button', { class: 'btn sm', onclick: () => Panel.open('friends') }, '加好友'));
+      else if (this.tab === 'private') this.showEmpty('🔒', '这里放「只有自己」看得到的记录，像私人日记。发布时选「🔒 只有自己」就会放在这里。');
+      else if (this.tab === 'history' && (Hist.vis || Hist.date)) this.showEmpty('📜', '这个条件下没有记录');
+      else if (this.tab === 'history') this.showEmpty('📜', '你发过的所有记录都会按日期列在这里。');
       else if (this.tab === 'circle' && !Social.circles.length) this.showEmpty('👨‍👩‍👧', '还没有圈子。建立一个家人群 / 朋友群，或用邀请码加入。', h('button', { class: 'btn sm', onclick: () => Panel.open('circles') }, '建立 / 加入圈子'));
       else if (this.tab === 'public') this.showEmpty('🌏', '广场还没有人分享。发布时选「🌏 所有人」，就会出现在这里。');
       else if (this.tab === 'friends') this.showEmpty('👫', '好友们还没有分享记录');

@@ -1,23 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="url(#bg)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="url(#bg)"/><rect width="512" height="512" fill="url(#glow)"/>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F59A5B"/><stop offset="1" stop-color="#D4552A"/>
+      <stop offset="0" stop-color="#FF2E7E"/><stop offset="0.55" stop-color="#FF7A1A"/><stop offset="1" stop-color="#FFC93C"/>
     </linearGradient>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFE2B8"/><stop offset="1" stop-color="#FFC48A"/>
+      <stop offset="0" stop-color="#3FA9FF"/><stop offset="1" stop-color="#8FD3FF"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#7a2a0c" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#2a0a3a" flood-opacity="0.35"/>
     </filter>
     <clipPath id="ph"><rect x="158" y="128" width="196" height="186" rx="8"/></clipPath>
   </defs>
   <g transform="translate(256 256) scale(0.78) rotate(-7) translate(-256 -256)">
-    <rect x="136" y="106" width="240" height="300" rx="20" fill="#FFFBF5" filter="url(#sh)"/>
+    <rect x="136" y="106" width="240" height="300" rx="20" fill="#FFFFFF" filter="url(#sh)"/>
     <g clip-path="url(#ph)">
       <rect x="158" y="128" width="196" height="186" fill="url(#sky)"/>
-      <circle cx="300" cy="182" r="26" fill="#FFF6E2"/>
-      <path d="M150 300 L220 222 L262 262 L300 226 L362 296 L362 330 L150 330 Z" fill="#E8834F"/>
-      <path d="M150 314 L206 270 L250 300 L292 276 L362 318 L362 330 L150 330 Z" fill="#C9542B"/>
+      <circle cx="300" cy="180" r="28" fill="#FFE14D"/>
+      <path d="M150 300 L220 220 L262 262 L300 224 L362 296 L362 330 L150 330 Z" fill="#3DDC84"/>
+      <path d="M150 314 L206 268 L250 300 L292 274 L362 318 L362 330 L150 330 Z" fill="#14A85A"/>
     </g>
-    <path d="M256 384 c-4 -4 -26 -18 -26 -33 c0 -9 7 -15 15 -15 c5 0 9 3 11 7 c2 -4 6 -7 11 -7 c8 0 15 6 15 15 c0 15 -22 29 -26 33 z" fill="#E4573A"/>
+    <path d="M256 386 c-5 -5 -29 -20 -29 -36 c0 -10 8 -17 17 -17 c5 0 10 3 12 8 c2 -5 7 -8 12 -8 c9 0 17 7 17 17 c0 16 -24 31 -29 36 z" fill="#FF2E63"/>
   </g></svg>
