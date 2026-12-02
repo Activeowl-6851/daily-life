@@ -56,34 +56,35 @@ create index if not exists entries_vis_ts_idx    on public.entries (visibility, 
 create index if not exists friendships_addr_idx  on public.friendships (addressee);
 create index if not exists members_user_idx      on public.circle_members (user_id);
 
--- ---------- 2. 判断权限用的函数 ----------
-create or replace function public.is_friend(a uuid, b uuid) returns boolean
+-- ---------- 2. 判断权限用的函数（放在不对外开放的 private 区，别人不能直接调用） ----------
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_friend(a uuid, b uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1 from friendships
-    where status = 'accepted'
-      and ((requester = a and addressee = b) or (requester = b and addressee = a))
-  );
+  select exists (select 1 from public.friendships where status = 'accepted'
+    and ((requester = a and addressee = b) or (requester = b and addressee = a)));
 $$;
 
-create or replace function public.is_member(c uuid, u uuid) returns boolean
+create or replace function private.is_member(c uuid, u uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from circle_members where circle_id = c and user_id = u);
+  select exists (select 1 from public.circle_members where circle_id = c and user_id = u);
 $$;
 
 -- 这条记录我能不能看
-create or replace function public.can_view(owner uuid, vis text, cid uuid) returns boolean
+create or replace function private.can_view(owner uuid, vis text, cid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select auth.uid() is not null and (
        owner = auth.uid()
     or vis = 'public'
-    or (vis = 'friends' and public.is_friend(owner, auth.uid()))
-    or (vis = 'circle' and cid is not null and public.is_member(cid, auth.uid()))
+    or (vis = 'friends' and private.is_friend(owner, auth.uid()))
+    or (vis = 'circle' and cid is not null and private.is_member(cid, auth.uid()))
   );
 $$;
 
 -- 照片/录音文件路径：<用户id>/<记录id>/<文件名>
-create or replace function public.can_view_media(path text) returns boolean
+create or replace function private.can_view_media(path text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
 declare
   parts text[] := string_to_array(path, '/');
@@ -92,9 +93,9 @@ begin
   if auth.uid() is null or array_length(parts, 1) < 3 then return false; end if;
   if parts[1] = auth.uid()::text then return true; end if;
   if parts[2] !~ '^[0-9a-fA-F-]{36}$' then return false; end if;
-  select user_id, visibility, circle_id into e from entries where id = parts[2]::uuid;
+  select user_id, visibility, circle_id into e from public.entries where id = parts[2]::uuid;
   if not found or e.user_id::text <> parts[1] then return false; end if;
-  return public.can_view(e.user_id, e.visibility, e.circle_id);
+  return private.can_view(e.user_id, e.visibility, e.circle_id);
 end;
 $$;
 
@@ -120,7 +121,7 @@ on conflict (id) do nothing;
 
 -- 记录修改时间
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$ begin new.updated_at := now(); return new; end; $$;
+language plpgsql set search_path = public as $$ begin new.updated_at := now(); return new; end; $$;
 drop trigger if exists entries_touch on public.entries;
 create trigger entries_touch before update on public.entries
   for each row execute function public.touch_updated_at();
@@ -199,12 +200,12 @@ create policy "profiles update" on public.profiles for update to authenticated u
 
 drop policy if exists "circles read" on public.circles;
 drop policy if exists "circles rename" on public.circles;
-create policy "circles read"   on public.circles for select to authenticated using (public.is_member(id, auth.uid()));
+create policy "circles read"   on public.circles for select to authenticated using (private.is_member(id, auth.uid()));
 create policy "circles rename" on public.circles for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
 drop policy if exists "members read"  on public.circle_members;
 drop policy if exists "members leave" on public.circle_members;
-create policy "members read"  on public.circle_members for select to authenticated using (public.is_member(circle_id, auth.uid()));
+create policy "members read"  on public.circle_members for select to authenticated using (private.is_member(circle_id, auth.uid()));
 create policy "members leave" on public.circle_members for delete to authenticated
   using (user_id = auth.uid() or exists (select 1 from public.circles c where c.id = circle_id and c.owner_id = auth.uid()));
 
@@ -219,16 +220,18 @@ drop policy if exists "entries read"   on public.entries;
 drop policy if exists "entries insert" on public.entries;
 drop policy if exists "entries update" on public.entries;
 drop policy if exists "entries delete" on public.entries;
-create policy "entries read"   on public.entries for select to authenticated using (public.can_view(user_id, visibility, circle_id));
+create policy "entries read"   on public.entries for select to authenticated using (private.can_view(user_id, visibility, circle_id));
 create policy "entries insert" on public.entries for insert to authenticated
-  with check (user_id = auth.uid() and (visibility <> 'circle' or public.is_member(circle_id, auth.uid())));
+  with check (user_id = auth.uid() and (visibility <> 'circle' or private.is_member(circle_id, auth.uid())));
 create policy "entries update" on public.entries for update to authenticated using (user_id = auth.uid())
-  with check (user_id = auth.uid() and (visibility <> 'circle' or public.is_member(circle_id, auth.uid())));
+  with check (user_id = auth.uid() and (visibility <> 'circle' or private.is_member(circle_id, auth.uid())));
 create policy "entries delete" on public.entries for delete to authenticated using (user_id = auth.uid());
 
 -- ---------- 6. 授权（2026 年新建的 Supabase 项目必须写明） ----------
 grant usage on schema public to authenticated;
-revoke all on public.profiles, public.circles, public.circle_members, public.friendships, public.entries from anon;
+-- Supabase 默认会给 anon / authenticated 整张表的权限，先全部收回，再只开放需要的
+revoke all on public.profiles, public.circles, public.circle_members, public.friendships, public.entries from anon, authenticated;
+revoke execute on function public.handle_new_user(), public.touch_updated_at() from public, anon, authenticated;
 grant select (id, name, avatar, created_at) on public.profiles to authenticated;
 grant update (name, avatar) on public.profiles to authenticated;
 grant select on public.circles to authenticated;
@@ -238,12 +241,10 @@ grant select, delete on public.friendships to authenticated;
 grant update (status) on public.friendships to authenticated;
 grant select, insert, update, delete on public.entries to authenticated;
 
-revoke execute on function public.my_profile(), public.add_friend(text), public.create_circle(text), public.join_circle(text),
-  public.is_friend(uuid, uuid), public.is_member(uuid, uuid), public.can_view(uuid, text, uuid), public.can_view_media(text)
-  from public, anon;
-grant execute on function public.my_profile(), public.add_friend(text), public.create_circle(text), public.join_circle(text),
-  public.is_friend(uuid, uuid), public.is_member(uuid, uuid), public.can_view(uuid, text, uuid), public.can_view_media(text)
-  to authenticated;
+revoke execute on function public.my_profile(), public.add_friend(text), public.create_circle(text), public.join_circle(text) from public, anon;
+grant execute on function public.my_profile(), public.add_friend(text), public.create_circle(text), public.join_circle(text) to authenticated;
+revoke all on function private.is_friend(uuid, uuid), private.is_member(uuid, uuid), private.can_view(uuid, text, uuid), private.can_view_media(text) from public, anon;
+grant execute on function private.is_friend(uuid, uuid), private.is_member(uuid, uuid), private.can_view(uuid, text, uuid), private.can_view_media(text) to authenticated;
 
 -- ---------- 7. 照片和录音的存储空间 ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -254,10 +255,17 @@ drop policy if exists "media read"   on storage.objects;
 drop policy if exists "media upload" on storage.objects;
 drop policy if exists "media delete" on storage.objects;
 create policy "media read" on storage.objects for select to authenticated
-  using (bucket_id = 'media' and public.can_view_media(name));
+  using (bucket_id = 'media' and private.can_view_media(name));
 create policy "media upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "media delete" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ---------- 8. 清除旧版本留下的函数（旧版放在 public，现在搬到 private） ----------
+drop function if exists public.can_view_media(text);
+drop function if exists public.can_view(uuid, text, uuid);
+drop function if exists public.is_friend(uuid, uuid);
+drop function if exists public.is_member(uuid, uuid);
 
 -- 完成 ✅
