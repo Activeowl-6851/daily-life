@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="我的日常">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>我的日常</title>
+<style>
+:root{
+  --bg:#f4efe6; --card:#fffdf9; --ink:#2b2622; --muted:#8a8076; --line:#e7dfd2;
+  --accent:#d9682b; --accent-ink:#fff; --soft:#f9e6d8; --danger:#c0392b; --shadow:0 1px 2px rgba(60,40,20,.06),0 4px 14px rgba(60,40,20,.06);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#1c1a17; --card:#26231f; --ink:#efe8dd; --muted:#a39886; --line:#3a352f; --soft:#3b2a1f; --shadow:none}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* header */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--safe-t)) 16px 6px}
+.top-row{display:flex;align-items:center;gap:8px}
+.top h1{font-size:22px;margin:0;flex:1;letter-spacing:.5px}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px}
+.icon-btn:active{background:var(--line)}
+.search{margin-top:8px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:16px;outline:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip input[type=date]{border:0;background:none;font-size:14px;padding:0;min-width:0;width:118px;outline:none}
+.stats{font-size:13px;color:var(--muted);padding:2px 2px 0}
+
+main{padding:4px 16px calc(120px + var(--safe-b));max-width:680px;margin:0 auto}
+.banner{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:14px;width:100%;text-align:left}
+.banner b{color:var(--accent)}
+.day{margin:22px 0 8px;display:flex;align-items:baseline;gap:8px}
+.day h2{font-size:17px;margin:0}
+.day span{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.card-head .mood{font-size:17px}
+.card-head .more{margin-left:auto;width:32px;height:28px;border-radius:8px;font-size:18px;color:var(--muted)}
+.card-head .more:active{background:var(--line)}
+.text{white-space:pre-wrap;word-break:break-word;margin:4px 0 0}
+.photos{display:grid;gap:4px;margin-top:8px;grid-template-columns:repeat(3,1fr)}
+.photos.n1{grid-template-columns:1fr}
+.photos.n2,.photos.n4{grid-template-columns:repeat(2,1fr)}
+.photos .ph{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center;color:var(--muted);font-size:13px}
+.photos.n1 .ph{aspect-ratio:auto;max-height:420px}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos.n1 img{height:auto;max-height:420px;object-fit:cover}
+.audio{display:flex;align-items:center;gap:10px;margin-top:8px;background:var(--bg);border-radius:12px;padding:8px 12px}
+.audio .play{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:13px;flex:none}
+.audio .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.audio .bar i{display:block;height:100%;width:0;background:var(--accent)}
+.audio .dur{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+.empty{text-align:center;color:var(--muted);padding:70px 20px}
+.empty .big{font-size:46px}
+.more-btn{display:block;margin:16px auto;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
+
+/* bottom bar */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + var(--safe-b));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.dock-in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dock button{background:var(--card);border-radius:16px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted);box-shadow:var(--shadow);border:1px solid var(--line)}
+.dock button .e{font-size:24px;line-height:1.2}
+.dock button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dock button:active{transform:scale(.96)}
+
+/* overlays / sheets */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(20,14,8,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:620px;border-radius:20px 20px 0 0;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;padding-bottom:var(--safe-b)}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet-head h3{flex:1;margin:0;font-size:16px;text-align:center}
+.sheet-head .txt-btn{min-width:56px;padding:6px 4px;font-size:15px}
+.txt-btn.primary{color:var(--accent);font-weight:600}
+.sheet-body{overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.row label{font-size:13px;color:var(--muted)}
+.row input[type=datetime-local]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 8px;font-size:15px;min-width:0}
+.moods{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.moods button{width:40px;height:40px;border-radius:12px;font-size:21px;border:1px solid transparent}
+.moods button.on{background:var(--soft);border-color:var(--accent)}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical;outline:none}
+.att{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.att .it{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted);text-align:center}
+.att .it img{width:100%;height:100%;object-fit:cover}
+.att .it.au{background:var(--soft);color:var(--ink);font-size:13px;line-height:1.3}
+.att .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;display:grid;place-items:center}
+.tools{display:flex;gap:8px;margin-top:12px}
+.tools button{flex:1;border:1px solid var(--line);border-radius:12px;padding:9px 0;font-size:14px;background:var(--bg)}
+.list-btns button{display:block;width:100%;text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);font-size:16px}
+.list-btns button:last-child{border-bottom:0}
+.list-btns .danger{color:var(--danger)}
+.list-btns small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+
+/* recorder */
+.rec{background:var(--card);width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:26px 20px calc(24px + var(--safe-b));text-align:center}
+.rec .time{font-size:46px;font-variant-numeric:tabular-nums;font-weight:300;margin:6px 0}
+.rec .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e23b3b;margin-right:6px;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.rec .hint{color:var(--muted);font-size:13px;min-height:20px}
+.rec .btns{display:flex;justify-content:center;gap:28px;margin-top:18px}
+.rec .btns button{width:74px;height:74px;border-radius:50%;font-size:14px;border:1px solid var(--line)}
+.rec .btns .stop{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.rec .btns button:disabled{opacity:.4}
+
+/* viewer */
+.viewer{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;color:#fff}
+.viewer .vbar{display:flex;align-items:center;gap:6px;padding:calc(8px + var(--safe-t)) 10px 8px}
+.viewer .vbar span{flex:1;text-align:center;font-size:14px;opacity:.85}
+.viewer .vbar button{color:#fff;min-width:44px;height:40px;font-size:15px}
+.viewer .stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;touch-action:pan-y pinch-zoom}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;font-size:28px;color:#fff;opacity:.6}
+.viewer .nav.l{left:4px}.viewer .nav.r{right:4px}
+.viewer .msg{opacity:.7;padding:20px;text-align:center}
+
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);z-index:50;background:#2b2622;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast button{color:#ffb27d;font-weight:600;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1>我的日常</h1>
+    <button class="icon-btn" id="btnSearch" aria-label="搜索">🔍</button>
+    <button class="icon-btn" id="btnMenu" aria-label="菜单">⋯</button>
+  </div>
+  <input class="search" id="search" type="search" placeholder="搜索文字记录…" hidden>
+  <div class="chips" id="chips">
+    <button class="chip on" data-f="all">全部</button>
+    <button class="chip" data-f="photo">📷 照片</button>
+    <button class="chip" data-f="audio">🎙 录音</button>
+    <button class="chip" data-f="text">✏️ 文字</button>
+    <label class="chip" id="dayChip">📅 <input type="date" id="dayPick" aria-label="选择日期"></label>
+    <button class="chip" id="dayClear" hidden>✕ 清除日期</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+  <div id="banners"></div>
+  <div id="list"></div>
+  <div class="empty" id="empty" hidden>
+    <div class="big">📔</div>
+    <p id="emptyText">还没有记录。<br>点下面的按钮，拍张照片或者录一段话开始吧。</p>
+  </div>
+  <button class="more-btn" id="moreBtn" hidden>显示更早的记录</button>
+</main>
+
+<nav class="dock">
+  <div class="dock-in">
+    <button class="main" data-act="camera"><span class="e">📷</span>拍照</button>
+    <button data-act="pick"><span class="e">🖼️</span>相册</button>
+    <button data-act="record"><span class="e">🎙️</span>录音</button>
+    <button data-act="write"><span class="e">✏️</span>写字</button>
+  </div>
+</nav>
+
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="pickIn" accept="image/*,audio/*" multiple hidden>
+<input type="file" id="importIn" accept=".zip,application/zip" hidden>
+
+<!-- 编辑记录 -->
+<div class="overlay" id="composer" hidden>
+  <div class="sheet" role="dialog" aria-label="记录">
+    <div class="sheet-head">
+      <button class="txt-btn" id="cCancel">取消</button>
+      <h3 id="cTitle">新记录</h3>
+      <button class="txt-btn primary" id="cSave">保存</button>
+    </div>
+    <div class="sheet-body">
+      <div class="row"><label for="cTime">时间</label><input type="datetime-local" id="cTime"></div>
+      <div class="moods" id="cMoods"></div>
+      <textarea id="cText" placeholder="今天发生了什么？（可以不写）"></textarea>
+      <div class="att" id="cAtt"></div>
+      <div class="tools">
+        <button data-act="camera">📷 拍照</button>
+        <button data-act="pick">🖼️ 相册</button>
+        <button data-act="record">🎙️ 录音</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 录音 -->
+<div class="overlay" id="recorder" hidden>
+  <div class="rec" role="dialog" aria-label="录音">
+    <div><span class="dot"></span><span id="rState">录音中</span></div>
+    <div class="time" id="rTime">0:00</div>
+    <div class="hint" id="rHint">录音时请不要切换到其他 App</div>
+    <div class="btns">
+      <button id="rCancel">取消</button>
+      <button class="stop" id="rStop">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用选项 -->
+<div class="overlay" id="actions" hidden>
+  <div class="sheet"><div class="list-btns" id="actionList"></div></div>
+</div>
+
+<!-- 看大图 -->
+<div class="viewer" id="viewer" hidden>
+  <div class="vbar">
+    <button id="vClose">关闭</button>
+    <span id="vInfo"></span>
+    <button id="vSave">保存</button>
+  </div>
+  <div class="stage" id="vStage">
+    <img id="vImg" alt="">
+    <div class="msg" id="vMsg" hidden></div>
+    <button class="nav l" id="vPrev" aria-label="上一张">‹</button>
+    <button class="nav r" id="vNext" aria-label="下一张">›</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+
+<script>
+'use strict';
+/* ============ 小工具 ============ */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+function dayKey(ts) { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function hm(ts) { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function toLocalInput(ts) { const d = new Date(ts); return `${dayKey(ts)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fromLocalInput(v) { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN; }
+function fmtDur(s) { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; }
+function fmtSize(b) { if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB'; if (b < 1024 ** 3) return (b / 1024 / 1024).toFixed(1) + ' MB'; return (b / 1024 ** 3).toFixed(2) + ' GB'; }
+function dayLabel(key) {
+  const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
+  const [y, m, d] = key.split('-').map(Number);
+  const wd = WEEK[new Date(y, m - 1, d).getDay()];
+  if (key === today) return ['今天', `${m}月${d}日 ${wd}`];
+  if (key === yest) return ['昨天', `${m}月${d}日 ${wd}`];
+  const yr = y !== new Date().getFullYear() ? `${y}年` : '';
+  return [`${yr}${m}月${d}日`, wd];
+}
+
+let toastTimer;
+function toast(msg, ms = 2600, btnText, btnFn) {
+  const t = $('#toast'), b = $('#toastBtn');
+  $('#toastMsg').textContent = msg;
+  b.hidden = !btnText;
+  b.textContent = btnText || '';
+  b.onclick = () => { hideToast(); btnFn && btnFn(); };
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(hideToast, ms);
+}
+function hideToast() { $('#toast').hidden = true; }
+
+function lockScroll() {
+  const open = ['#composer', '#recorder', '#actions', '#viewer'].some(s => !$(s).hidden);
+  document.body.classList.toggle('lock', open);
+}
+
+/* ============ 数据库 (IndexedDB) ============ */
+const DB_NAME = 'daily-life', DB_VER = 1;
+let dbPromise;
+function db() {
+  if (!dbPromise) dbPromise = new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'id' }).createIndex('ts', 'ts');
+      if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', { keyPath: 'id' });
+    };
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); };
+    r.onerror = () => { dbPromise = null; rej(r.error); };
+  });
+  return dbPromise;
+}
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function tx(stores, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(stores, mode);
+    let out;
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('保存被中断'));
+    try { const r = fn(t); if (r && r.then) r.then(v => { out = v; }, e => { try { t.abort(); } catch (_) {} rej(e); }); else out = r; }
+    catch (e) { try { t.abort(); } catch (_) {} rej(e); }
+  });
+}
+const getAllEntries = () => tx(['entries'], 'readonly', t => reqP(t.objectStore('entries').getAll()));
+const getEntry = id => tx(['entries'], 'readonly', t => reqP(t.objectStore('entries').get(id)));
+const getFile = id => tx(['files'], 'readonly', t => reqP(t.objectStore('files').get(id))).then(r => r ? r.blob : null);
+function saveEntry(entry, newFiles = [], removeIds = []) {
+  return tx(['entries', 'files'], 'readwrite', t => {
+    const fs = t.objectStore('files');
+    for (const f of newFiles) fs.put(f);
+    for (const id of removeIds) fs.delete(id);
+    t.objectStore('entries').put(entry);
+  });
+}
+function removeEntry(entry) {
+  return tx(['entries', 'files'], 'readwrite', t => {
+    const fs = t.objectStore('files');
+    for (const it of entry.items) fs.delete(it.fid);
+    t.objectStore('entries').delete(entry.id);
+  });
+}
+function dbErr(e) {
+  const n = e && e.name;
+  if (n === 'QuotaExceededError') return '手机存储空间不够了，请先导出备份并清理旧记录';
+  if (n === 'InvalidStateError' || n === 'UnknownError') return '无法保存：浏览器可能处于无痕模式，请用普通模式打开';
+  return '保存失败：' + ((e && e.message) || e);
+}
+async function askPersist() {
+  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (_) {}
+}
+
+/* ============ 照片 / 录音文件处理 ============ */
+const MAX_FULL = 2048, THUMB = 480;
+function canvasBlob(c, q) {
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', q));
+}
+async function drawScaled(img, w, h, max, q) {
+  const s = Math.min(1, max / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
+  x.drawImage(img, 0, 0, cw, ch);
+  const blob = await canvasBlob(c, q);
+  c.width = c.height = 0; // 释放内存（iOS 很重要）
+  return { blob, w: cw, h: ch };
+}
+async function processPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const w = img.naturalWidth, hh = img.naturalHeight;
+    if (!w || !hh) throw new Error('size');
+    const full = await drawScaled(img, w, hh, MAX_FULL, 0.85);
+    const thumb = await drawScaled(img, w, hh, THUMB, 0.72);
+    let blob = full.blob, fw = full.w, fh = full.h;
+    if (file.type === 'image/jpeg' && Math.max(w, hh) <= MAX_FULL && file.size <= full.blob.size) { blob = file; fw = w; fh = hh; }
+    return { type: 'photo', blob, mime: blob.type || 'image/jpeg', w: fw, h: fh, thumb: thumb.blob, name: file.name || '' };
+  } catch (e) {
+    // 浏览器无法解码（例如电脑 Chrome 上的 HEIC）：保留原图，没有缩略图
+    return { type: 'photo', blob: file, mime: file.type || 'application/octet-stream', w: 0, h: 0, thumb: null, name: file.name || '' };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function probeDuration(blob) {
+  return new Promise(res => {
+    const a = document.createElement('audio'), url = URL.createObjectURL(blob);
+    let done = false;
+    const end = v => { if (done) return; done = true; URL.revokeObjectURL(url); res(isFinite(v) && v > 0 ? v : 0); };
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => end(a.duration);
+    a.onerror = () => end(0);
+    setTimeout(() => end(0), 4000);
+    a.src = url;
+  });
+}
+const isImageFile = f => /^image\//.test(f.type) || (!f.type && /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name));
+const isAudioFile = f => /^audio\//.test(f.type) || (!f.type && /\.(m4a|mp3|aac|wav|ogg|opus|webm|amr)$/i.test(f.name));
+
+async function handleFiles(files, fromCamera) {
+  files = [...files];
+  if (!files.length) return;
+  const wasOpen = !$('#composer').hidden;
+  if (!wasOpen) Composer.open();
+  const imgs = files.filter(isImageFile), auds = files.filter(f => !isImageFile(f) && isAudioFile(f));
+  const skipped = files.length - imgs.length - auds.length;
+  if (imgs.length > 1 || files.length > 3) toast(`正在处理 ${files.length} 个文件…`, 0);
+  const items = [];
+  for (const f of imgs) items.push(await processPhoto(f));
+  for (const f of auds) items.push({ type: 'audio', blob: f, mime: f.type || 'audio/mpeg', dur: await probeDuration(f), name: f.name || '' });
+  hideToast();
+  Composer.add(items);
+  // 从相册选的旧照片：自动把时间设成照片的时间（可以再改）
+  if (!fromCamera && !wasOpen && !Composer.editId) {
+    const times = files.map(f => f.lastModified).filter(t => t > 0 && t < Date.now() - 5 * 60e3);
+    if (times.length) Composer.setTime(Math.min(...times));
+  }
+  if (skipped) toast(`有 ${skipped} 个文件不是照片或录音，已跳过`);
+}
+
+/* ============ 录音 ============ */
+function pickMime() {
+  const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/aac'];
+  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (_) {} }
+  return '';
+}
+function micErr(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '没有麦克风权限。iPhone：设置 → Safari → 麦克风 → 允许；Android：点网址左边的图标 → 权限 → 麦克风 → 允许';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return '找不到麦克风';
+  if (n === 'NotReadableError' || n === 'AbortError') return '麦克风正在被其他 App 使用（例如通话中），请稍后再试';
+  return '无法开始录音：' + ((e && e.message) || n || e);
+}
+const Rec = {
+  mr: null, stream: null, chunks: [], t0: 0, timer: null, keep: true, busy: false, MAX: 30 * 60,
+  async start() {
+    if (this.busy) return;
+    if (!window.isSecureContext) return toast('录音需要 https 网址（部署到 Vercel 后就可以）', 5000);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder)
+      return toast('这个浏览器不支持录音。iPhone 请用 Safari（iOS 14.3 以上），Android 请用 Chrome', 6000);
+    this.busy = true;
+    $('#rState').textContent = '正在打开麦克风…';
+    $('#rTime').textContent = '0:00';
+    $('#rStop').disabled = true;
+    $('#recorder').hidden = false; lockScroll();
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      this.busy = false; $('#recorder').hidden = true; lockScroll();
+      return toast(micErr(e), 7000);
+    }
+    if (!this.busy) { this.release(); return; } // 打开麦克风期间按了取消
+    const mime = pickMime();
+    try { this.mr = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream); }
+    catch (_) { this.mr = new MediaRecorder(this.stream); }
+    this.chunks = []; this.keep = true;
+    this.mr.ondataavailable = e => { if (e.data && e.data.size) this.chunks.push(e.data); };
+    this.mr.onstop = () => this.finish();
+    this.mr.onerror = e => { toast('录音出错：' + ((e.error && e.error.message) || '未知错误')); };
+    this.mr.start(1000);
+    this.t0 = Date.now();
+    $('#rState').textContent = '录音中';
+    $('#rStop').disabled = false;
+    this.timer = setInterval(() => {
+      const s = (Date.now() - this.t0) / 1000;
+      $('#rTime').textContent = fmtDur(s);
+      if (s >= this.MAX) { toast('已录满 30 分钟，自动保存'); this.stop(true); }
+    }, 250);
+  },
+  stop(keep) {
+    this.keep = keep;
+    if (this.mr && this.mr.state !== 'inactive') { try { this.mr.stop(); return; } catch (_) {} }
+    this.finish();
+  },
+  release() {
+    clearInterval(this.timer); this.timer = null;
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.stream = null;
+  },
+  finish() {
+    const dur = this.t0 ? (Date.now() - this.t0) / 1000 : 0;
+    const mr = this.mr, chunks = this.chunks, keep = this.keep;
+    this.release();
+    this.mr = null; this.chunks = []; this.t0 = 0; this.busy = false;
+    $('#recorder').hidden = true; lockScroll();
+    if (!keep) return;
+    if (!chunks.length || dur < 0.5) return toast('录音太短，没有保存');
+    const type = ((mr && mr.mimeType) || chunks[0].type || 'audio/webm').split(';')[0];
+    const blob = new Blob(chunks, { type });
+    if ($('#composer').hidden) Composer.open();
+    Composer.add([{ type: 'audio', blob, mime: type, dur }]);
+  },
+};
+$('#rStop').onclick = () => Rec.stop(true);
+$('#rCancel').onclick = () => {
+  if (Rec.mr) Rec.stop(false);
+  else { Rec.busy = false; Rec.release(); $('#recorder').hidden = true; lockScroll(); }
+};
+document.addEventListener('visibilitychange', () => {
+  // 切到后台时，手机会停掉麦克风：先把已经录到的部分存起来
+  if (document.hidden && Rec.mr && Rec.mr.state === 'recording') Rec.stop(true);
+});
+
+/* ============ 播放录音 ============ */
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const Player = {
+  a: new Audio(), fid: null, row: null, url: null, dur: 0, unlocked: false,
+  init() {
+    const a = this.a;
+    a.preload = 'auto';
+    a.ontimeupdate = () => {
+      if (!this.row) return;
+      const d = this.dur || (isFinite(a.duration) ? a.duration : 0);
+      this.row.querySelector('.bar i').style.width = d ? Math.min(100, a.currentTime / d * 100) + '%' : '0';
+      this.row.querySelector('.dur').textContent = fmtDur(a.currentTime) + '/' + fmtDur(d);
+    };
+    a.onplay = () => this.btn('❚❚');
+    a.onpause = () => this.btn('▶');
+    a.onended = () => this.stop();
+  },
+  btn(t) { if (this.row) this.row.querySelector('.play').textContent = t; },
+  async toggle(item, row) {
+    if (!this.unlocked) { // iPhone：第一次点按时先“解锁”播放器
+      this.unlocked = true;
+      try { this.a.src = SILENT; this.a.play().catch(() => {}); } catch (_) {}
+    }
+    if (this.fid === item.fid) { if (this.a.paused) this.a.play().catch(e => toast('无法播放：' + e.message)); else this.a.pause(); return; }
+    this.stop();
+    const fid = item.fid;
+    this.fid = fid; this.row = row; this.dur = item.dur || 0;
+    const blob = await getFile(fid).catch(() => null);
+    if (this.fid !== fid) return;
+    if (!blob) { toast('找不到这段录音'); this.stop(); return; }
+    this.url = URL.createObjectURL(blob);
+    this.a.src = this.url;
+    try { await this.a.play(); }
+    catch (e) { if (this.fid === fid) { toast('这部手机无法播放这个录音格式'); this.stop(); } }
+  },
+  stop() {
+    try { this.a.pause(); } catch (_) {}
+    if (this.row) {
+      this.btn('▶');
+      this.row.querySelector('.bar i').style.width = '0';
+      this.row.querySelector('.dur').textContent = fmtDur(this.dur);
+    }
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = null; this.fid = null; this.row = null;
+  },
+};
+Player.init();
+
+/* ============ 编辑记录 ============ */
+const MOODS = ['😊', '😄', '🥰', '😌', '😐', '😴', '😔', '😢', '😠', '🤒'];
+const Composer = {
+  editId: null, items: [], removed: [], mood: '', urls: [], timeTouched: false, orig: null,
+  open(entry) {
+    this.editId = entry ? entry.id : null;
+    this.orig = entry || null;
+    this.items = entry ? entry.items.map(it => ({ ...it })) : [];
+    this.removed = [];
+    this.mood = entry ? entry.mood || '' : '';
+    this.timeTouched = false;
+    $('#cTitle').textContent = entry ? '编辑记录' : '新记录';
+    $('#cTime').value = toLocalInput(entry ? entry.ts : Date.now());
+    $('#cText').value = entry ? entry.text || '' : '';
+    this.renderMoods(); this.renderItems();
+    $('#composer').hidden = false; lockScroll();
+  },
+  setTime(ts) { if (!this.timeTouched) $('#cTime').value = toLocalInput(ts); },
+  add(items) { this.items.push(...items); this.renderItems(); },
+  renderMoods() {
+    const box = $('#cMoods'); box.textContent = '';
+    for (const m of MOODS) box.append(h('button', { class: m === this.mood ? 'on' : '', type: 'button', 'aria-label': '心情 ' + m, onclick: () => { this.mood = this.mood === m ? '' : m; this.renderMoods(); } }, m));
+  },
+  renderItems() {
+    this.urls.forEach(u => URL.revokeObjectURL(u)); this.urls = [];
+    const box = $('#cAtt'); box.textContent = '';
+    this.items.forEach((it, i) => {
+      const x = h('button', { class: 'x', type: 'button', 'aria-label': '移除', onclick: () => this.remove(i) }, '✕');
+      if (it.type === 'photo') {
+        const src = it.thumb || (it.blob && it.blob.type.startsWith('image/') ? it.blob : null);
+        let inner;
+        if (src) { const u = URL.createObjectURL(src); this.urls.push(u); inner = h('img', { src: u, alt: '' }); }
+        else inner = h('span', { text: '照片\n(无预览)' });
+        box.append(h('div', { class: 'it' }, inner, x));
+      } else {
+        box.append(h('div', { class: 'it au' }, h('span', null, '🎙️', h('br'), fmtDur(it.dur)), x));
+      }
+    });
+  },
+  remove(i) {
+    const [it] = this.items.splice(i, 1);
+    if (it && it.fid) this.removed.push(it.fid);
+    this.renderItems();
+  },
+  dirty() {
+    if (!this.orig) return this.items.length > 0 || $('#cText').value.trim() !== '';
+    return this.removed.length || this.items.some(it => !it.fid) || $('#cText').value !== (this.orig.text || '') || this.mood !== (this.orig.mood || '');
+  },
+  close(force) {
+    if (!force && this.dirty() && !confirm('放弃这次修改？')) return;
+    this.urls.forEach(u => URL.revokeObjectURL(u)); this.urls = [];
+    this.items = []; this.removed = []; this.orig = null; this.editId = null;
+    $('#composer').hidden = true; lockScroll();
+  },
+  async save() {
+    const text = $('#cText').value.trim();
+    if (!text && !this.items.length) { toast('写点字，或者加一张照片 / 一段录音'); return; }
+    let ts = fromLocalInput($('#cTime').value);
+    if (!isFinite(ts)) ts = this.orig ? this.orig.ts : Date.now();
+    const newFiles = [], items = [];
+    for (const it of this.items) {
+      let fid = it.fid;
+      if (!fid) { fid = uid(); newFiles.push({ id: fid, blob: it.blob }); }
+      const m = { fid, type: it.type, mime: it.mime || (it.blob && it.blob.type) || '' };
+      if (it.type === 'photo') { m.w = it.w || 0; m.h = it.h || 0; m.thumb = it.thumb || null; }
+      else m.dur = it.dur || 0;
+      items.push(m);
+    }
+    const now = Date.now();
+    const entry = { id: this.editId || uid(), ts, text, mood: this.mood, items, createdAt: this.orig ? this.orig.createdAt : now, updatedAt: now };
+    const btn = $('#cSave'); btn.disabled = true;
+    const isEdit = !!this.editId;
+    try {
+      await saveEntry(entry, newFiles, this.removed);
+      askPersist();
+      this.close(true);
+      await App.load();
+      toast(isEdit ? '已更新' : '已记录 ✓');
+    } catch (e) { toast(dbErr(e), 6000); }
+    finally { btn.disabled = false; }
+  },
+};
+$('#cCancel').onclick = () => Composer.close();
+$('#cSave').onclick = () => Composer.save();
+$('#cTime').addEventListener('input', () => { Composer.timeTouched = true; });
+
+/* ============ 选项面板 ============ */
+function showActions(list) {
+  const box = $('#actionList'); box.textContent = '';
+  for (const a of list) {
+    box.append(h('button', { class: a.danger ? 'danger' : '', onclick: () => { closeActions(); a.fn && a.fn(); } }, a.label, a.sub ? h('small', { text: a.sub }) : null));
+  }
+  box.append(h('button', { onclick: closeActions, style: 'text-align:center;color:var(--muted)' }, '取消'));
+  $('#actions').hidden = false; lockScroll();
+}
+function closeActions() { $('#actions').hidden = true; lockScroll(); }
+$('#actions').addEventListener('click', e => { if (e.target.id === 'actions') closeActions(); });
+
+/* ============ 看大图 ============ */
+const Viewer = {
+  list: [], i: 0, url: null, ts: 0, sx: null,
+  open(entry, idx) {
+    this.list = entry.items.filter(it => it.type === 'photo');
+    this.ts = entry.ts; this.i = idx;
+    $('#viewer').hidden = false; lockScroll();
+    this.show();
+  },
+  async show() {
+    const it = this.list[this.i];
+    if (this.url) { URL.revokeObjectURL(this.url); this.url = null; }
+    const img = $('#vImg'), msg = $('#vMsg');
+    img.hidden = true; msg.hidden = true; img.removeAttribute('src');
+    $('#vInfo').textContent = `${dayKey(this.ts)} ${hm(this.ts)}` + (this.list.length > 1 ? `  ·  ${this.i + 1}/${this.list.length}` : '');
+    $('#vPrev').hidden = this.i === 0; $('#vNext').hidden = this.i >= this.list.length - 1;
+    const want = this.i;
+    const blob = await getFile(it.fid).catch(() => null);
+    if (want !== this.i || $('#viewer').hidden) return;
+    if (!blob) { msg.textContent = '找不到这张照片'; msg.hidden = false; return; }
+    this.blob = blob;
+    this.url = URL.createObjectURL(blob);
+    img.onerror = () => { img.hidden = true; msg.textContent = '这个格式（例如 HEIC）无法在这个浏览器预览，可以按「保存」把原图存下来'; msg.hidden = false; };
+    img.onload = () => { img.hidden = false; };
+    img.src = this.url;
+  },
+  go(d) { const n = this.i + d; if (n >= 0 && n < this.list.length) { this.i = n; this.show(); } },
+  close() { if (this.url) URL.revokeObjectURL(this.url); this.url = null; this.blob = null; $('#vImg').removeAttribute('src'); $('#viewer').hidden = true; lockScroll(); },
+  async save() {
+    if (!this.blob) return;
+    const it = this.list[this.i];
+    const name = `日常_${fileStamp(this.ts)}_${this.i + 1}.${extFor(it.mime || this.blob.type, 'photo')}`;
+    await saveBlob(this.blob, name);
+  },
+};
+$('#vClose').onclick = () => Viewer.close();
+$('#vPrev').onclick = () => Viewer.go(-1);
+$('#vNext').onclick = () => Viewer.go(1);
+$('#vSave').onclick = () => Viewer.save();
+$('#vStage').addEventListener('touchstart', e => { Viewer.sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$('#vStage').addEventListener('touchend', e => {
+  if (Viewer.sx == null) return;
+  const dx = e.changedTouches[0].clientX - Viewer.sx; Viewer.sx = null;
+  if (Math.abs(dx) > 50) Viewer.go(dx < 0 ? 1 : -1);
+});
+document.addEventListener('keydown', e => {
+  if ($('#viewer').hidden) return;
+  if (e.key === 'Escape') Viewer.close();
+  if (e.key === 'ArrowLeft') Viewer.go(-1);
+  if (e.key === 'ArrowRight') Viewer.go(1);
+});
+
+/* ============ 下载 / 分享文件 ============ */
+function fileStamp(ts) { const d = new Date(ts); return `${dayKey(ts)}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
+function extFor(mime, type) {
+  const m = (mime || '').split(';')[0].toLowerCase();
+  const map = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif',
+    'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/amr': 'amr' };
+  return map[m] || (type === 'photo' ? 'jpg' : 'bin');
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60e3);
+}
+async function saveBlob(blob, name) {
+  const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  downloadBlob(blob, name);
+}
+
+/* ============ 备份：ZIP（不压缩，照片和录音可以直接打开） ============ */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function dosTime(d) {
+  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+           date: ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+}
+async function makeZip(files, onProgress) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  const { time, date } = dosTime(new Date());
+  let offset = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], name = enc.encode(f.name);
+    const buf = new Uint8Array(await f.blob.arrayBuffer());
+    const crc = crc32(buf), size = buf.length;
+    const v = new DataView(new ArrayBuffer(30));
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
+    v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true);
+    v.setUint32(18, size, true); v.setUint32(22, size, true); v.setUint16(26, name.length, true); v.setUint16(28, 0, true);
+    parts.push(v.buffer, name, f.blob);
+    central.push({ name, crc, size, offset });
+    offset += 30 + name.length + size;
+    if (offset > 0xFFFFFFF0) throw new Error('备份超过 4GB，请分次导出');
+    onProgress && onProgress(i + 1, files.length);
+  }
+  let cdSize = 0;
+  for (const c of central) {
+    const v = new DataView(new ArrayBuffer(46));
+    v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x0800, true);
+    v.setUint16(10, 0, true); v.setUint16(12, time, true); v.setUint16(14, date, true); v.setUint32(16, c.crc, true);
+    v.setUint32(20, c.size, true); v.setUint32(24, c.size, true); v.setUint16(28, c.name.length, true);
+    v.setUint16(30, 0, true); v.setUint16(32, 0, true); v.setUint16(34, 0, true); v.setUint16(36, 0, true);
+    v.setUint32(38, 0, true); v.setUint32(42, c.offset, true);
+    parts.push(v.buffer, c.name);
+    cdSize += 46 + c.name.length;
+  }
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, central.length, true); e.setUint16(10, central.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+  parts.push(e.buffer);
+  if (central.length > 65535) throw new Error('文件太多，请分次导出');
+  return new Blob(parts, { type: 'application/zip' });
+}
+async function readZip(file) {
+  const tailStart = Math.max(0, file.size - 65557);
+  const tail = new DataView(await file.slice(tailStart).arrayBuffer());
+  let p = -1;
+  for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
+  if (p < 0) throw new Error('这不是 ZIP 文件');
+  const count = tail.getUint16(p + 10, true), cdSize = tail.getUint32(p + 12, true), cdOff = tail.getUint32(p + 16, true);
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const dec = new TextDecoder(), map = new Map();
+  let q = 0;
+  for (let i = 0; i < count; i++) {
+    if (cd.getUint32(q, true) !== 0x02014b50) throw new Error('ZIP 文件已损坏');
+    const method = cd.getUint16(q + 10, true), csize = cd.getUint32(q + 20, true);
+    const nlen = cd.getUint16(q + 28, true), elen = cd.getUint16(q + 30, true), clen = cd.getUint16(q + 32, true);
+    const lho = cd.getUint32(q + 42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + q + 46, nlen));
+    map.set(name, { method, csize, lho });
+    q += 46 + nlen + elen + clen;
+  }
+  return {
+    has: n => map.has(n),
+    async get(n, type) {
+      const e = map.get(n);
+      if (!e) return null;
+      if (e.method !== 0) throw new Error('这个 ZIP 被重新压缩过，请使用 App 原本导出的备份文件');
+      const lh = new DataView(await file.slice(e.lho, e.lho + 30).arrayBuffer());
+      const start = e.lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+      return file.slice(start, start + e.csize, type || '');
+    },
+  };
+}
+async function exportBackup() {
+  try {
+    const entries = (await getAllEntries()).sort((a, b) => a.ts - b.ts);
+    if (!entries.length) return toast('还没有记录可以备份');
+    toast('正在准备备份…', 0);
+    const files = [], meta = [];
+    for (const e of entries) {
+      const m = { id: e.id, ts: e.ts, time: `${dayKey(e.ts)} ${hm(e.ts)}`, text: e.text, mood: e.mood, createdAt: e.createdAt, updatedAt: e.updatedAt, items: [] };
+      for (const it of e.items) {
+        const o = { fid: it.fid, type: it.type, mime: it.mime };
+        if (it.type === 'photo') { o.w = it.w; o.h = it.h; } else o.dur = it.dur;
+        const blob = await getFile(it.fid);
+        if (blob) { o.path = `${it.type === 'photo' ? 'photos' : 'audio'}/${fileStamp(e.ts)}_${it.fid}.${extFor(it.mime || blob.type, it.type)}`; files.push({ name: o.path, blob }); }
+        if (it.thumb) { o.thumbPath = `thumbs/${it.fid}.jpg`; files.push({ name: o.thumbPath, blob: it.thumb }); }
+        m.items.push(o);
+      }
+      meta.push(m);
+    }
+    const json = JSON.stringify({ app: 'daily-life', version: 1, exportedAt: Date.now(), count: meta.length, entries: meta }, null, 1);
+    files.unshift({ name: 'journal.json', blob: new Blob([json], { type: 'application/json' }) });
+    const zip = await makeZip(files, (i, n) => { if (i % 20 === 0) $('#toastMsg').textContent = `正在打包 ${i}/${n}…`; });
+    hideToast();
+    const name = `我的日常备份_${dayKey(Date.now())}.zip`;
+    try { localStorage.setItem('lastBackup', String(Date.now())); } catch (_) {}
+    showActions([
+      { label: `💾 保存备份文件（${fmtSize(zip.size)}）`, sub: 'iPhone 会出现分享面板，选「存储到文件」', fn: () => saveBlob(zip, name) },
+    ]);
+    App.renderBanners();
+  } catch (e) { hideToast(); toast('备份失败：' + e.message, 6000); }
+}
+async function importBackup(file) {
+  try {
+    toast('正在读取备份…', 0);
+    const z = await readZip(file);
+    const jb = await z.get('journal.json', 'application/json');
+    if (!jb) throw new Error('找不到 journal.json，这不是「我的日常」的备份');
+    const data = JSON.parse(await jb.text());
+    if (data.app !== 'daily-life' || !Array.isArray(data.entries)) throw new Error('这不是「我的日常」的备份');
+    let n = 0, missing = 0;
+    for (const m of data.entries) {
+      const items = [], newFiles = [];
+      for (const o of m.items || []) {
+        const blob = o.path ? await z.get(o.path, o.mime) : null;
+        if (!blob) { missing++; continue; }
+        const thumb = o.thumbPath ? await z.get(o.thumbPath, 'image/jpeg') : null;
+        const it = { fid: o.fid || uid(), type: o.type === 'audio' ? 'audio' : 'photo', mime: o.mime || blob.type };
+        if (it.type === 'photo') { it.w = o.w || 0; it.h = o.h || 0; it.thumb = thumb; } else it.dur = o.dur || 0;
+        newFiles.push({ id: it.fid, blob });
+        items.push(it);
+      }
+      const entry = { id: m.id || uid(), ts: Number(m.ts) || Date.now(), text: String(m.text || ''), mood: m.mood || '', items, createdAt: m.createdAt || m.ts, updatedAt: m.updatedAt || m.ts };
+      await saveEntry(entry, newFiles, []);
+      n++;
+      if (n % 10 === 0) $('#toastMsg').textContent = `正在导入 ${n}/${data.entries.length}…`;
+    }
+    hideToast();
+    askPersist();
+    await App.load();
+    toast(`导入完成：${n} 条记录` + (missing ? `（${missing} 个文件缺失）` : ''), 5000);
+  } catch (e) { hideToast(); toast('导入失败：' + (e.name === 'QuotaExceededError' ? dbErr(e) : e.message), 7000); }
+}
+
+/* ============ 主画面 ============ */
+const PAGE = 30;
+const App = {
+  entries: [], filter: 'all', q: '', day: '', shown: PAGE, urls: [],
+  async load() {
+    try { this.entries = (await getAllEntries()).sort((a, b) => b.ts - a.ts); }
+    catch (e) { this.entries = []; toast('无法打开资料库：' + ((e && e.message) || e) + '（无痕模式不能使用）', 8000); }
+    this.render();
+  },
+  match(e) {
+    if (this.filter === 'photo' && !e.items.some(i => i.type === 'photo')) return false;
+    if (this.filter === 'audio' && !e.items.some(i => i.type === 'audio')) return false;
+    if (this.filter === 'text' && !e.text) return false;
+    if (this.day && dayKey(e.ts) !== this.day) return false;
+    if (this.q && !(e.text || '').toLowerCase().includes(this.q.toLowerCase())) return false;
+    return true;
+  },
+  render() {
+    Player.stop();
+    this.urls.forEach(u => URL.revokeObjectURL(u)); this.urls = [];
+    const list = $('#list'); list.textContent = '';
+    const all = this.entries, rows = all.filter(e => this.match(e));
+    // 统计
+    const days = new Set(all.map(e => dayKey(e.ts))).size;
+    let photos = 0, secs = 0;
+    for (const e of all) for (const i of e.items) i.type === 'photo' ? photos++ : (secs += i.dur || 0);
+    $('#stats').textContent = all.length ? `记录了 ${days} 天 · ${all.length} 条 · ${photos} 张照片 · 录音 ${secs < 60 ? Math.round(secs) + ' 秒' : Math.round(secs / 60) + ' 分钟'}` : '';
+    this.renderBanners();
+    // 列表
+    const show = rows.slice(0, this.shown);
+    const perDay = new Map();
+    for (const r of rows) { const k = dayKey(r.ts); perDay.set(k, (perDay.get(k) || 0) + 1); }
+    let lastDay = '';
+    for (const e of show) {
+      const k = dayKey(e.ts);
+      if (k !== lastDay) {
+        lastDay = k;
+        const [a, b] = dayLabel(k);
+        list.append(h('div', { class: 'day' }, h('h2', { text: a }), h('span', { text: `${b} · ${perDay.get(k)} 条` })));
+      }
+      list.append(this.card(e));
+    }
+    $('#moreBtn').hidden = rows.length <= this.shown;
+    const empty = !rows.length;
+    $('#empty').hidden = !empty;
+    if (empty) $('#emptyText').innerHTML = all.length ? '没有符合条件的记录' : '还没有记录。<br>点下面的按钮，拍张照片或者录一段话开始吧。';
+  },
+  card(e) {
+    const photos = e.items.filter(i => i.type === 'photo'), audios = e.items.filter(i => i.type === 'audio');
+    const card = h('article', { class: 'card' },
+      h('div', { class: 'card-head' },
+        h('span', { text: hm(e.ts) }),
+        e.mood ? h('span', { class: 'mood', text: e.mood }) : null,
+        h('button', { class: 'more', 'aria-label': '更多', onclick: () => this.menu(e) }, '⋯')),
+      e.text ? h('p', { class: 'text', text: e.text }) : null);
+    if (photos.length) {
+      const grid = h('div', { class: 'photos n' + Math.min(photos.length, 9) });
+      photos.forEach((p, i) => {
+        let inner;
+        if (p.thumb) { const u = URL.createObjectURL(p.thumb); this.urls.push(u); inner = h('img', { src: u, alt: '照片', loading: 'lazy' }); }
+        else inner = h('span', { text: '照片' });
+        grid.append(h('div', { class: 'ph', onclick: () => Viewer.open(e, i) }, inner));
+      });
+      card.append(grid);
+    }
+    for (const a of audios) {
+      const row = h('div', { class: 'audio' }, h('button', { class: 'play', 'aria-label': '播放' }, '▶'), h('div', { class: 'bar' }, h('i')), h('span', { class: 'dur', text: fmtDur(a.dur) }));
+      row.querySelector('.play').onclick = () => Player.toggle(a, row);
+      card.append(row);
+    }
+    return card;
+  },
+  menu(e) {
+    showActions([
+      { label: '✏️ 编辑', fn: () => Composer.open(e) },
+      { label: '🗑️ 删除', danger: true, fn: () => this.del(e) },
+    ]);
+  },
+  async del(e) {
+    try {
+      const blobs = await Promise.all(e.items.map(it => getFile(it.fid)));
+      await removeEntry(e);
+      await this.load();
+      toast('已删除', 6000, '撤销', async () => {
+        try {
+          const files = e.items.map((it, i) => ({ id: it.fid, blob: blobs[i] })).filter(f => f.blob);
+          await saveEntry(e, files, []);
+          await this.load();
+          toast('已恢复');
+        } catch (err) { toast(dbErr(err)); }
+      });
+    } catch (err) { toast('删除失败：' + err.message); }
+  },
+  renderBanners() {
+    const box = $('#banners'); box.textContent = '';
+    if (this.day || this.q) return;
+    // 那年今天
+    const now = new Date(), md = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, y = now.getFullYear();
+    const past = this.entries.filter(e => { const k = dayKey(e.ts); return k.slice(5) === md && +k.slice(0, 4) < y; });
+    if (past.length) {
+      const key = dayKey(past[0].ts), yrs = y - +key.slice(0, 4);
+      box.append(h('button', { class: 'banner', onclick: () => this.setDay(key) }, '🕰️', h('span', null, h('b', { text: `${yrs} 年前的今天` }), `，你记录了 ${past.filter(e => dayKey(e.ts) === key).length} 条，点开看看`)));
+    }
+    // 备份提醒（资料只存在这部手机里）
+    let last = 0; try { last = +localStorage.getItem('lastBackup') || 0; } catch (_) {}
+    const oldest = this.entries.length ? this.entries[this.entries.length - 1].ts : 0;
+    const since = last || oldest;
+    if (this.entries.length >= 5 && Date.now() - since > 30 * 864e5) {
+      const d = Math.floor((Date.now() - since) / 864e5);
+      box.append(h('button', { class: 'banner', onclick: exportBackup }, '💾', h('span', null, last ? `上次备份是 ${d} 天前，` : '还没有备份过，', h('b', { text: '点这里备份' }), '（资料只存在这部手机里）')));
+    }
+  },
+  setDay(k) {
+    this.day = k; $('#dayPick').value = k; $('#dayClear').hidden = !k;
+    $('#dayChip').classList.toggle('on', !!k);
+    this.shown = PAGE; this.render(); scrollTo(0, 0);
+  },
+};
+
+/* ============ 事件绑定 ============ */
+function act(name) {
+  if (name === 'camera') $('#camIn').click();
+  else if (name === 'pick') $('#pickIn').click();
+  else if (name === 'record') Rec.start();
+  else if (name === 'write') { Composer.open(); setTimeout(() => $('#cText').focus(), 50); }
+}
+document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+$('#camIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f, true); });
+$('#pickIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f, false); });
+$('#importIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); });
+
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  App.filter = b.dataset.f; App.shown = PAGE;
+  document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
+  App.render();
+});
+$('#dayPick').addEventListener('change', e => App.setDay(e.target.value));
+$('#dayClear').onclick = () => App.setDay('');
+$('#btnSearch').onclick = () => {
+  const s = $('#search'); s.hidden = !s.hidden;
+  if (s.hidden) { s.value = ''; App.q = ''; App.render(); } else s.focus();
+};
+let qTimer;
+$('#search').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { App.q = e.target.value.trim(); App.shown = PAGE; App.render(); }, 200); });
+$('#moreBtn').onclick = () => { App.shown += PAGE; App.render(); };
+$('#btnMenu').onclick = async () => {
+  let info = '';
+  try { if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); info = `已使用 ${fmtSize(s.usage || 0)}`; } } catch (_) {}
+  let persisted = false; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; } catch (_) {}
+  showActions([
+    { label: '💾 导出备份（ZIP）', sub: '包含全部照片、录音和文字；换手机或清除浏览器前一定要备份', fn: exportBackup },
+    { label: '📥 导入备份', sub: '选之前导出的 ZIP 文件，相同的记录不会重复', fn: () => $('#importIn').click() },
+    { label: '📊 存储空间', sub: `${info || '无法读取'} · ${persisted ? '已设为持久保存' : '未设为持久保存（加到主屏幕后会更稳定）'}`, fn: askPersist },
+  ]);
+};
+
+/* ============ 启动 ============ */
+App.load();
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
