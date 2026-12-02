@@ -13,10 +13,20 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>我的日常</title>
+<script>
+/* ================= ① Supabase 设置（只需要改这里） =================
+   Supabase 控制台 → Project Settings → API（或 Data API）
+   SUPABASE_URL      = Project URL，例如 https://abcdefgh.supabase.co
+   SUPABASE_ANON_KEY = anon / public key（或 Publishable key）
+   这两个本来就是公开的，放在网页里没问题；资料安全靠 supabase-setup.sql 里的权限规则。 */
+window.SUPABASE_URL = '';
+window.SUPABASE_ANON_KEY = '';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
   --bg:#f4efe6; --card:#fffdf9; --ink:#2b2622; --muted:#8a8076; --line:#e7dfd2;
-  --accent:#d9682b; --accent-ink:#fff; --soft:#f9e6d8; --danger:#c0392b; --shadow:0 1px 2px rgba(60,40,20,.06),0 4px 14px rgba(60,40,20,.06);
+  --accent:#d9682b; --accent-ink:#fff; --soft:#f9e6d8; --danger:#c0392b; --ok:#2e8b57; --shadow:0 1px 2px rgba(60,40,20,.06),0 4px 14px rgba(60,40,20,.06);
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
 }
 @media (prefers-color-scheme: dark){
@@ -26,22 +36,44 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif}
 body.lock{overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
-input,textarea{font:inherit;color:inherit}
+button:disabled{opacity:.5}
+input,textarea,select{font:inherit;color:inherit}
 [hidden]{display:none!important}
 
+/* 登录 / 设置画面 */
+.center{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth{width:100%;max-width:380px;background:var(--card);border-radius:20px;padding:26px 22px;box-shadow:var(--shadow)}
+.auth h1{margin:0 0 4px;font-size:26px;text-align:center}
+.auth .sub{color:var(--muted);text-align:center;font-size:14px;margin:0 0 18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:16px}
+.seg button{padding:8px;border-radius:10px;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;font-size:16px;outline:none}
+.field input:focus{border-color:var(--accent)}
+.btn{display:block;width:100%;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.sm{display:inline-block;width:auto;padding:7px 14px;font-size:14px}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:6px 0 10px}
+.setup-box{max-width:460px;background:var(--card);border-radius:20px;padding:22px;box-shadow:var(--shadow);font-size:15px}
+.setup-box code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:13px}
+
 /* header */
-.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--safe-t)) 16px 6px}
-.top-row{display:flex;align-items:center;gap:8px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--safe-t)) 16px 4px}
+.top-row{display:flex;align-items:center;gap:6px}
 .top h1{font-size:22px;margin:0;flex:1;letter-spacing:.5px}
-.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px}
 .icon-btn:active{background:var(--line)}
+.me-btn{font-size:22px;background:var(--card);border:1px solid var(--line)}
+.badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#e23b3b;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px;font-weight:600}
 .search{margin-top:8px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:16px;outline:none}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip input[type=date]{border:0;background:none;font-size:14px;padding:0;min-width:0;width:118px;outline:none}
-.stats{font-size:13px;color:var(--muted);padding:2px 2px 0}
+.chips.sub .chip{font-size:13px;padding:3px 10px}
+.chips.sub .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 
 main{padding:4px 16px calc(120px + var(--safe-b));max-width:680px;margin:0 auto}
 .banner{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:14px;width:100%;text-align:left}
@@ -50,26 +82,29 @@ main{padding:4px 16px calc(120px + var(--safe-b));max-width:680px;margin:0 auto}
 .day h2{font-size:17px;margin:0}
 .day span{font-size:13px;color:var(--muted)}
 .card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
-.card-head{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.card-head{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.card-head .av{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:19px;flex:none}
+.card-head .who{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.card-head .who b{color:var(--ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-head .mood{font-size:17px}
-.card-head .more{margin-left:auto;width:32px;height:28px;border-radius:8px;font-size:18px;color:var(--muted)}
+.card-head .more{margin-left:auto;width:32px;height:28px;border-radius:8px;font-size:18px;color:var(--muted);flex:none}
 .card-head .more:active{background:var(--line)}
-.text{white-space:pre-wrap;word-break:break-word;margin:4px 0 0}
+.text{white-space:pre-wrap;word-break:break-word;margin:8px 0 0}
 .photos{display:grid;gap:4px;margin-top:8px;grid-template-columns:repeat(3,1fr)}
 .photos.n1{grid-template-columns:1fr}
 .photos.n2,.photos.n4{grid-template-columns:repeat(2,1fr)}
-.photos .ph{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center;color:var(--muted);font-size:13px}
-.photos.n1 .ph{aspect-ratio:auto;max-height:420px}
+.photos .ph{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center;color:var(--muted);font-size:13px;cursor:pointer}
+.photos.n1 .ph{aspect-ratio:4/3;max-height:420px}
 .photos img{width:100%;height:100%;object-fit:cover;display:block}
-.photos.n1 img{height:auto;max-height:420px;object-fit:cover}
 .audio{display:flex;align-items:center;gap:10px;margin-top:8px;background:var(--bg);border-radius:12px;padding:8px 12px}
 .audio .play{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:13px;flex:none}
 .audio .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .audio .bar i{display:block;height:100%;width:0;background:var(--accent)}
 .audio .dur{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
-.empty{text-align:center;color:var(--muted);padding:70px 20px}
+.empty{text-align:center;color:var(--muted);padding:60px 20px}
 .empty .big{font-size:46px}
 .more-btn{display:block;margin:16px auto;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.loading{text-align:center;color:var(--muted);padding:30px;font-size:14px}
 
 /* bottom bar */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + var(--safe-b));background:linear-gradient(to top,var(--bg) 70%,transparent)}
@@ -82,20 +117,26 @@ main{padding:4px 16px calc(120px + var(--safe-b));max-width:680px;margin:0 auto}
 /* overlays / sheets */
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(20,14,8,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:620px;border-radius:20px 20px 0 0;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;padding-bottom:var(--safe-b)}
+.sheet.tall{height:94vh;height:94dvh}
 .sheet-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sheet-head h3{flex:1;margin:0;font-size:16px;text-align:center}
 .sheet-head .txt-btn{min-width:56px;padding:6px 4px;font-size:15px}
 .txt-btn.primary{color:var(--accent);font-weight:600}
-.sheet-body{overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.sheet-body{overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch;flex:1}
 .row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .row label{font-size:13px;color:var(--muted)}
-.row input[type=datetime-local]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 8px;font-size:15px;min-width:0}
+.row input[type=datetime-local],.row select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 8px;font-size:15px;min-width:0}
+.vis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.vis button{border:1px solid var(--line);border-radius:12px;padding:7px 2px;font-size:12px;line-height:1.3;background:var(--bg);display:flex;flex-direction:column;align-items:center}
+.vis button .e{font-size:18px}
+.vis button.on{border-color:var(--accent);background:var(--soft);font-weight:600}
+.vis-hint{font-size:12px;color:var(--muted);margin:-2px 0 10px}
 .moods{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .moods button{width:40px;height:40px;border-radius:12px;font-size:21px;border:1px solid transparent}
 .moods button.on{background:var(--soft);border-color:var(--accent)}
-textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical;outline:none}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical;outline:none}
 .att{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-.att .it{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted);text-align:center}
+.att .it{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted);text-align:center;white-space:pre-line}
 .att .it img{width:100%;height:100%;object-fit:cover}
 .att .it.au{background:var(--soft);color:var(--ink);font-size:13px;line-height:1.3}
 .att .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;display:grid;place-items:center}
@@ -106,6 +147,25 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 .list-btns .danger{color:var(--danger)}
 .list-btns small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 
+/* 面板（我的 / 好友 / 圈子） */
+.sec{margin:6px 0 18px}
+.sec h4{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:500}
+.box{background:var(--bg);border-radius:14px;padding:12px}
+.code{font-size:26px;font-weight:700;letter-spacing:3px;font-variant-numeric:tabular-nums}
+.inline{display:flex;gap:8px}
+.inline input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:16px;outline:none;text-transform:uppercase}
+.person{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.person:last-child{border-bottom:0}
+.person .av{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:21px;flex:none}
+.person .nm{flex:1;min-width:0}
+.person .nm small{display:block;color:var(--muted);font-size:12px}
+.person button{font-size:13px;padding:5px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.person button.yes{background:var(--accent);color:#fff;border-color:var(--accent)}
+.avatars{display:flex;flex-wrap:wrap;gap:6px}
+.avatars button{width:42px;height:42px;border-radius:12px;font-size:23px;border:1px solid transparent;background:var(--card)}
+.avatars button.on{border-color:var(--accent);background:var(--soft)}
+.muted{color:var(--muted);font-size:13px}
+
 /* recorder */
 .rec{background:var(--card);width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:26px 20px calc(24px + var(--safe-b));text-align:center}
 .rec .time{font-size:46px;font-variant-numeric:tabular-nums;font-weight:300;margin:6px 0}
@@ -115,7 +175,6 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 .rec .btns{display:flex;justify-content:center;gap:28px;margin-top:18px}
 .rec .btns button{width:74px;height:74px;border-radius:50%;font-size:14px;border:1px solid var(--line)}
 .rec .btns .stop{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-.rec .btns button:disabled{opacity:.4}
 
 /* viewer */
 .viewer{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;color:#fff}
@@ -133,46 +192,71 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="top-row">
-    <h1>我的日常</h1>
-    <button class="icon-btn" id="btnSearch" aria-label="搜索">🔍</button>
-    <button class="icon-btn" id="btnMenu" aria-label="菜单">⋯</button>
-  </div>
-  <input class="search" id="search" type="search" placeholder="搜索文字记录…" hidden>
-  <div class="chips" id="chips">
-    <button class="chip on" data-f="all">全部</button>
-    <button class="chip" data-f="photo">📷 照片</button>
-    <button class="chip" data-f="audio">🎙 录音</button>
-    <button class="chip" data-f="text">✏️ 文字</button>
-    <label class="chip" id="dayChip">📅 <input type="date" id="dayPick" aria-label="选择日期"></label>
-    <button class="chip" id="dayClear" hidden>✕ 清除日期</button>
-  </div>
-  <div class="stats" id="stats"></div>
-</header>
 
-<main>
-  <div id="banners"></div>
-  <div id="list"></div>
-  <div class="empty" id="empty" hidden>
-    <div class="big">📔</div>
-    <p id="emptyText">还没有记录。<br>点下面的按钮，拍张照片或者录一段话开始吧。</p>
+<!-- 还没设置 Supabase -->
+<div class="center" id="setupScreen" hidden>
+  <div class="setup-box">
+    <h2 style="margin-top:0">还差一步 🛠️</h2>
+    <p id="setupMsg">还没有填入 Supabase 设置。</p>
+    <p class="muted">打开 <code>index.html</code>，在最上面「① Supabase 设置」填入 <code>SUPABASE_URL</code> 和 <code>SUPABASE_ANON_KEY</code>，再重新部署。详细步骤看 README。</p>
   </div>
-  <button class="more-btn" id="moreBtn" hidden>显示更早的记录</button>
-</main>
+</div>
 
-<nav class="dock">
-  <div class="dock-in">
-    <button class="main" data-act="camera"><span class="e">📷</span>拍照</button>
-    <button data-act="pick"><span class="e">🖼️</span>相册</button>
-    <button data-act="record"><span class="e">🎙️</span>录音</button>
-    <button data-act="write"><span class="e">✏️</span>写字</button>
-  </div>
-</nav>
+<!-- 登录 / 注册 -->
+<div class="center" id="authScreen" hidden>
+  <form class="auth" id="authForm" novalidate>
+    <h1>📔 我的日常</h1>
+    <p class="sub">拍照、录音、写字，和家人朋友分享生活</p>
+    <div class="seg">
+      <button type="button" class="on" data-mode="login">登录</button>
+      <button type="button" data-mode="signup">注册</button>
+    </div>
+    <label class="field" id="nameField" hidden><span>名字（朋友会看到）</span><input id="aName" maxlength="30" autocomplete="nickname" placeholder="例如：阿明"></label>
+    <label class="field"><span>电邮</span><input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+    <label class="field"><span>密码（至少 6 个字）</span><input id="aPass" type="password" autocomplete="current-password" minlength="6"></label>
+    <div class="err" id="aErr"></div>
+    <button class="btn" id="aSubmit" type="submit">登录</button>
+  </form>
+</div>
+
+<!-- 主画面 -->
+<div id="appScreen" hidden>
+  <header class="top">
+    <div class="top-row">
+      <h1>我的日常</h1>
+      <button class="icon-btn" id="btnRefresh" aria-label="重新整理">↻</button>
+      <button class="icon-btn" id="btnSearch" aria-label="搜索">🔍</button>
+      <button class="icon-btn me-btn" id="btnMe" aria-label="我的"><span id="meAv">🙂</span><span class="badge" id="meBadge" hidden></span></button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="搜索文字…" hidden>
+    <div class="chips" id="tabs">
+      <button class="chip on" data-tab="all">全部</button>
+      <button class="chip" data-tab="mine">我的</button>
+      <button class="chip" data-tab="friends">👫 好友</button>
+      <button class="chip" data-tab="circle">👨‍👩‍👧 圈子</button>
+      <button class="chip" data-tab="public">🌏 广场</button>
+    </div>
+    <div class="chips sub" id="circleTabs" hidden></div>
+  </header>
+  <main>
+    <div id="banners"></div>
+    <div id="list"></div>
+    <div class="loading" id="loading" hidden>载入中…</div>
+    <div class="empty" id="empty" hidden><div class="big" id="emptyIcon">📔</div><p id="emptyText"></p><div id="emptyAct"></div></div>
+    <button class="more-btn" id="moreBtn" hidden>显示更早的记录</button>
+  </main>
+  <nav class="dock">
+    <div class="dock-in">
+      <button class="main" data-act="camera"><span class="e">📷</span>拍照</button>
+      <button data-act="pick"><span class="e">🖼️</span>相册</button>
+      <button data-act="record"><span class="e">🎙️</span>录音</button>
+      <button data-act="write"><span class="e">✏️</span>写字</button>
+    </div>
+  </nav>
+</div>
 
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="pickIn" accept="image/*,audio/*" multiple hidden>
-<input type="file" id="importIn" accept=".zip,application/zip" hidden>
 
 <!-- 编辑记录 -->
 <div class="overlay" id="composer" hidden>
@@ -180,9 +264,17 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
     <div class="sheet-head">
       <button class="txt-btn" id="cCancel">取消</button>
       <h3 id="cTitle">新记录</h3>
-      <button class="txt-btn primary" id="cSave">保存</button>
+      <button class="txt-btn primary" id="cSave">发布</button>
     </div>
     <div class="sheet-body">
+      <div class="vis" id="cVis">
+        <button type="button" data-v="private"><span class="e">🔒</span>只有自己</button>
+        <button type="button" data-v="friends"><span class="e">👫</span>好友</button>
+        <button type="button" data-v="circle"><span class="e">👨‍👩‍👧</span>圈子</button>
+        <button type="button" data-v="public"><span class="e">🌏</span>所有人</button>
+      </div>
+      <div class="row" id="cCircleRow" hidden><label for="cCircle">分享到</label><select id="cCircle"></select></div>
+      <div class="vis-hint" id="cVisHint"></div>
       <div class="row"><label for="cTime">时间</label><input type="datetime-local" id="cTime"></div>
       <div class="moods" id="cMoods"></div>
       <textarea id="cText" placeholder="今天发生了什么？（可以不写）"></textarea>
@@ -201,11 +293,23 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
   <div class="rec" role="dialog" aria-label="录音">
     <div><span class="dot"></span><span id="rState">录音中</span></div>
     <div class="time" id="rTime">0:00</div>
-    <div class="hint" id="rHint">录音时请不要切换到其他 App</div>
+    <div class="hint">录音时请不要切换到其他 App</div>
     <div class="btns">
       <button id="rCancel">取消</button>
       <button class="stop" id="rStop">完成</button>
     </div>
+  </div>
+</div>
+
+<!-- 面板：我的 / 好友 / 圈子 -->
+<div class="overlay" id="panel" hidden>
+  <div class="sheet tall" role="dialog">
+    <div class="sheet-head">
+      <button class="txt-btn" id="pBack">关闭</button>
+      <h3 id="pTitle"></h3>
+      <span style="min-width:56px"></span>
+    </div>
+    <div class="sheet-body" id="pBody"></div>
   </div>
 </div>
 
@@ -249,13 +353,19 @@ function h(tag, props, ...kids) {
 }
 const pad = n => String(n).padStart(2, '0');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const x = [...b].map(v => v.toString(16).padStart(2, '0')).join('');
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 function dayKey(ts) { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 function hm(ts) { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function toLocalInput(ts) { const d = new Date(ts); return `${dayKey(ts)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function fromLocalInput(v) { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN; }
 function fmtDur(s) { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; }
-function fmtSize(b) { if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB'; if (b < 1024 ** 3) return (b / 1024 / 1024).toFixed(1) + ' MB'; return (b / 1024 ** 3).toFixed(2) + ' GB'; }
 function dayLabel(key) {
   const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
   const [y, m, d] = key.split('-').map(Number);
@@ -265,95 +375,158 @@ function dayLabel(key) {
   const yr = y !== new Date().getFullYear() ? `${y}年` : '';
   return [`${yr}${m}月${d}日`, wd];
 }
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+};
 
 let toastTimer;
 function toast(msg, ms = 2600, btnText, btnFn) {
   const t = $('#toast'), b = $('#toastBtn');
   $('#toastMsg').textContent = msg;
-  b.hidden = !btnText;
-  b.textContent = btnText || '';
+  b.hidden = !btnText; b.textContent = btnText || '';
   b.onclick = () => { hideToast(); btnFn && btnFn(); };
   t.hidden = false;
   clearTimeout(toastTimer);
   if (ms) toastTimer = setTimeout(hideToast, ms);
 }
 function hideToast() { $('#toast').hidden = true; }
-
 function lockScroll() {
-  const open = ['#composer', '#recorder', '#actions', '#viewer'].some(s => !$(s).hidden);
+  const open = ['#composer', '#recorder', '#actions', '#viewer', '#panel'].some(s => !$(s).hidden);
   document.body.classList.toggle('lock', open);
 }
+function show(id) { for (const s of ['#setupScreen', '#authScreen', '#appScreen']) $(s).hidden = s !== id; }
 
-/* ============ 数据库 (IndexedDB) ============ */
-const DB_NAME = 'daily-life', DB_VER = 1;
-let dbPromise;
-function db() {
-  if (!dbPromise) dbPromise = new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, DB_VER);
-    r.onupgradeneeded = () => {
-      const d = r.result;
-      if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'id' }).createIndex('ts', 'ts');
-      if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', { keyPath: 'id' });
-    };
-    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); };
-    r.onerror = () => { dbPromise = null; rej(r.error); };
-  });
-  return dbPromise;
-}
-const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function tx(stores, mode, fn) {
-  const d = await db();
-  return new Promise((res, rej) => {
-    const t = d.transaction(stores, mode);
-    let out;
-    t.oncomplete = () => res(out);
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error || new Error('保存被中断'));
-    try { const r = fn(t); if (r && r.then) r.then(v => { out = v; }, e => { try { t.abort(); } catch (_) {} rej(e); }); else out = r; }
-    catch (e) { try { t.abort(); } catch (_) {} rej(e); }
-  });
-}
-const getAllEntries = () => tx(['entries'], 'readonly', t => reqP(t.objectStore('entries').getAll()));
-const getEntry = id => tx(['entries'], 'readonly', t => reqP(t.objectStore('entries').get(id)));
-const getFile = id => tx(['files'], 'readonly', t => reqP(t.objectStore('files').get(id))).then(r => r ? r.blob : null);
-function saveEntry(entry, newFiles = [], removeIds = []) {
-  return tx(['entries', 'files'], 'readwrite', t => {
-    const fs = t.objectStore('files');
-    for (const f of newFiles) fs.put(f);
-    for (const id of removeIds) fs.delete(id);
-    t.objectStore('entries').put(entry);
-  });
-}
-function removeEntry(entry) {
-  return tx(['entries', 'files'], 'readwrite', t => {
-    const fs = t.objectStore('files');
-    for (const it of entry.items) fs.delete(it.fid);
-    t.objectStore('entries').delete(entry.id);
-  });
-}
-function dbErr(e) {
-  const n = e && e.name;
-  if (n === 'QuotaExceededError') return '手机存储空间不够了，请先导出备份并清理旧记录';
-  if (n === 'InvalidStateError' || n === 'UnknownError') return '无法保存：浏览器可能处于无痕模式，请用普通模式打开';
-  return '保存失败：' + ((e && e.message) || e);
-}
-async function askPersist() {
-  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (_) {}
+// 把各种错误翻译成看得懂的中文
+function errMsg(e) {
+  const m = String((e && (e.message || e.error_description || e.msg)) || e || '');
+  if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return '网络连接失败，请检查网络后再试';
+  if (/Invalid login credentials/i.test(m)) return '电邮或密码不对';
+  if (/already registered|already been registered|already exists/i.test(m)) return '这个电邮已经注册过了，请直接登录';
+  if (/Email not confirmed/i.test(m)) return '这个帐号还没有确认电邮，请到邮箱按确认链接';
+  if (/Password should be at least|weak_password/i.test(m)) return '密码太短，至少要 6 个字';
+  if (/valid email|invalid format|Unable to validate email/i.test(m)) return '电邮格式不对';
+  if (/rate limit|too many/i.test(m)) return '操作太频繁，请过一会儿再试';
+  if (/JWT|token.*expired|refresh_token/i.test(m)) return '登录已过期，请重新登录';
+  if (/Payload too large|exceeded the maximum|maximum allowed size/i.test(m)) return '文件太大了';
+  if (/mime type|not supported/i.test(m)) return '不支持这个文件格式';
+  if (/row-level security|violates|permission denied/i.test(m)) return '没有权限（可能你已经不在那个圈子里了）';
+  if (/Bucket not found/i.test(m)) return 'Supabase 还没设置好（找不到 media 存储空间），请执行 supabase-setup.sql';
+  if (/relation .* does not exist|Could not find the (table|function)/i.test(m)) return 'Supabase 还没设置好，请执行 supabase-setup.sql';
+  return m || '发生未知错误';
 }
 
-/* ============ 照片 / 录音文件处理 ============ */
-const MAX_FULL = 2048, THUMB = 480;
-function canvasBlob(c, q) {
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', q));
+/* ============ Supabase ============ */
+let sb = null, ME = null; // ME = { id, name, avatar, friend_code }
+function initSupabase() {
+  if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) { show('#setupScreen'); return false; }
+  if (!window.supabase || !window.supabase.createClient) {
+    $('#setupMsg').textContent = '无法载入 Supabase 程序库，请检查网络后重新打开。';
+    show('#setupScreen'); return false;
+  }
+  sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+  return true;
 }
-async function drawScaled(img, w, h, max, q) {
-  const s = Math.min(1, max / Math.max(w, h));
-  const cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
-  const c = document.createElement('canvas');
-  c.width = cw; c.height = ch;
-  const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
-  x.drawImage(img, 0, 0, cw, ch);
+async function ok(p) { const { data, error } = await p; if (error) throw error; return data; }
+
+/* ============ 登录 / 注册 ============ */
+const Auth = {
+  mode: 'login',
+  setMode(m) {
+    this.mode = m;
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    $('#nameField').hidden = m !== 'signup';
+    $('#aSubmit').textContent = m === 'signup' ? '注册' : '登录';
+    $('#aPass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    $('#aErr').textContent = '';
+  },
+  async submit(ev) {
+    ev.preventDefault();
+    const email = $('#aEmail').value.trim(), password = $('#aPass').value, name = $('#aName').value.trim();
+    const err = $('#aErr'); err.textContent = '';
+    if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = '请输入正确的电邮'; return; }
+    if (password.length < 6) { err.textContent = '密码至少要 6 个字'; return; }
+    if (this.mode === 'signup' && !name) { err.textContent = '请填写名字'; return; }
+    const btn = $('#aSubmit'); btn.disabled = true;
+    try {
+      if (this.mode === 'signup') {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name } } });
+        if (error) throw error;
+        if (!data.session) {
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
+          this.setMode('login'); err.style.color = 'var(--ok)';
+          err.textContent = '注册成功！请到邮箱按确认链接，然后回来登录。';
+          return;
+        }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (e) { err.style.color = ''; err.textContent = errMsg(e); }
+    finally { btn.disabled = false; }
+  },
+};
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => Auth.setMode(b.dataset.mode)));
+$('#authForm').addEventListener('submit', e => Auth.submit(e));
+
+/* ============ 个人资料 / 好友 / 圈子 资料 ============ */
+const People = new Map(); // id -> {name, avatar}
+async function loadPeople(ids) {
+  const need = [...new Set(ids)].filter(id => id && !People.has(id));
+  if (!need.length) return;
+  for (let i = 0; i < need.length; i += 100) {
+    const rows = await ok(sb.from('profiles').select('id,name,avatar').in('id', need.slice(i, i + 100)));
+    for (const r of rows) People.set(r.id, { name: r.name || '（没有名字）', avatar: r.avatar || '🙂' });
+  }
+}
+const who = id => People.get(id) || { name: '…', avatar: '🙂' };
+
+const Social = {
+  friends: [], incoming: [], outgoing: [], circles: [], memberCount: {},
+  async load() {
+    const [fs, cs, ms] = await Promise.all([
+      ok(sb.from('friendships').select('requester,addressee,status')),
+      ok(sb.from('circles').select('id,name,invite_code,owner_id,created_at').order('created_at', { ascending: true })),
+      ok(sb.from('circle_members').select('circle_id,user_id')),
+    ]);
+    const me = ME.id;
+    this.friends = fs.filter(f => f.status === 'accepted').map(f => f.requester === me ? f.addressee : f.requester);
+    this.incoming = fs.filter(f => f.status === 'pending' && f.addressee === me).map(f => f.requester);
+    this.outgoing = fs.filter(f => f.status === 'pending' && f.requester === me).map(f => f.addressee);
+    this.circles = cs;
+    this.memberCount = {};
+    for (const m of ms) this.memberCount[m.circle_id] = (this.memberCount[m.circle_id] || 0) + 1;
+    await loadPeople([...this.friends, ...this.incoming, ...this.outgoing]);
+    const b = $('#meBadge'); b.hidden = !this.incoming.length; b.textContent = this.incoming.length;
+  },
+  circleName(id) { const c = this.circles.find(c => c.id === id); return c ? c.name : '圈子'; },
+};
+
+/* ============ 云端文件（照片 / 录音） ============ */
+const BUCKET = 'media';
+const Urls = new Map(); // path -> {url, exp}
+async function signedUrls(paths) {
+  const now = Date.now(), need = [...new Set(paths)].filter(p => p && !(Urls.has(p) && Urls.get(p).exp > now + 60e3));
+  for (let i = 0; i < need.length; i += 100) {
+    const part = need.slice(i, i + 100);
+    const res = await ok(sb.storage.from(BUCKET).createSignedUrls(part, 6 * 3600));
+    for (const r of res) if (r.signedUrl && !r.error) Urls.set(r.path, { url: r.signedUrl, exp: now + 6 * 3600e3 });
+  }
+  const out = {}; for (const p of paths) if (Urls.has(p)) out[p] = Urls.get(p).url;
+  return out;
+}
+async function signedUrl(path) { return (await signedUrls([path]))[path] || null; }
+
+/* ============ 照片 / 录音处理 ============ */
+const MAX_FULL = 1600, THUMB = 420;
+function canvasBlob(c, q) { return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', q)); }
+async function drawScaled(img, w, hh, max, q) {
+  const s = Math.min(1, max / Math.max(w, hh));
+  const cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(hh * s));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); x.drawImage(img, 0, 0, cw, ch);
   const blob = await canvasBlob(c, q);
   c.width = c.height = 0; // 释放内存（iOS 很重要）
   return { blob, w: cw, h: ch };
@@ -361,38 +534,40 @@ async function drawScaled(img, w, h, max, q) {
 async function processPhoto(file) {
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
+    const img = new Image(); img.src = url; await img.decode();
     const w = img.naturalWidth, hh = img.naturalHeight;
     if (!w || !hh) throw new Error('size');
-    const full = await drawScaled(img, w, hh, MAX_FULL, 0.85);
+    const full = await drawScaled(img, w, hh, MAX_FULL, 0.84);
     const thumb = await drawScaled(img, w, hh, THUMB, 0.72);
     let blob = full.blob, fw = full.w, fh = full.h;
     if (file.type === 'image/jpeg' && Math.max(w, hh) <= MAX_FULL && file.size <= full.blob.size) { blob = file; fw = w; fh = hh; }
-    return { type: 'photo', blob, mime: blob.type || 'image/jpeg', w: fw, h: fh, thumb: thumb.blob, name: file.name || '' };
+    return { type: 'photo', blob, mime: 'image/jpeg', w: fw, h: fh, thumbBlob: thumb.blob };
   } catch (e) {
-    // 浏览器无法解码（例如电脑 Chrome 上的 HEIC）：保留原图，没有缩略图
-    return { type: 'photo', blob: file, mime: file.type || 'application/octet-stream', w: 0, h: 0, thumb: null, name: file.name || '' };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+    return { type: 'photo', blob: file, mime: file.type || 'image/heic', w: 0, h: 0, thumbBlob: null };
+  } finally { URL.revokeObjectURL(url); }
 }
 function probeDuration(blob) {
   return new Promise(res => {
     const a = document.createElement('audio'), url = URL.createObjectURL(blob);
     let done = false;
     const end = v => { if (done) return; done = true; URL.revokeObjectURL(url); res(isFinite(v) && v > 0 ? v : 0); };
-    a.preload = 'metadata';
-    a.onloadedmetadata = () => end(a.duration);
-    a.onerror = () => end(0);
-    setTimeout(() => end(0), 4000);
-    a.src = url;
+    a.preload = 'metadata'; a.onloadedmetadata = () => end(a.duration); a.onerror = () => end(0);
+    setTimeout(() => end(0), 4000); a.src = url;
   });
 }
 const isImageFile = f => /^image\//.test(f.type) || (!f.type && /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name));
 const isAudioFile = f => /^audio\//.test(f.type) || (!f.type && /\.(m4a|mp3|aac|wav|ogg|opus|webm|amr)$/i.test(f.name));
-
+function audioMime(f) {
+  if (f.type) return f.type;
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  return { m4a: 'audio/mp4', mp3: 'audio/mpeg', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm', amr: 'audio/amr' }[ext] || 'audio/mpeg';
+}
+function extFor(mime, type) {
+  const m = (mime || '').split(';')[0].toLowerCase();
+  const map = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif',
+    'audio/webm': 'webm', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/amr': 'amr' };
+  return map[m] || (type === 'photo' ? 'jpg' : 'm4a');
+}
 async function handleFiles(files, fromCamera) {
   files = [...files];
   if (!files.length) return;
@@ -403,10 +578,9 @@ async function handleFiles(files, fromCamera) {
   if (imgs.length > 1 || files.length > 3) toast(`正在处理 ${files.length} 个文件…`, 0);
   const items = [];
   for (const f of imgs) items.push(await processPhoto(f));
-  for (const f of auds) items.push({ type: 'audio', blob: f, mime: f.type || 'audio/mpeg', dur: await probeDuration(f), name: f.name || '' });
+  for (const f of auds) items.push({ type: 'audio', blob: f, mime: audioMime(f), dur: await probeDuration(f) });
   hideToast();
   Composer.add(items);
-  // 从相册选的旧照片：自动把时间设成照片的时间（可以再改）
   if (!fromCamera && !wasOpen && !Composer.editId) {
     const times = files.map(f => f.lastModified).filter(t => t > 0 && t < Date.now() - 5 * 60e3);
     if (times.length) Composer.setTime(Math.min(...times));
@@ -416,8 +590,9 @@ async function handleFiles(files, fromCamera) {
 
 /* ============ 录音 ============ */
 function pickMime() {
-  const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/aac'];
-  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (_) {} }
+  for (const m of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/aac']) {
+    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (_) {}
+  }
   return '';
 }
 function micErr(e) {
@@ -431,36 +606,29 @@ const Rec = {
   mr: null, stream: null, chunks: [], t0: 0, timer: null, keep: true, busy: false, MAX: 30 * 60,
   async start() {
     if (this.busy) return;
-    if (!window.isSecureContext) return toast('录音需要 https 网址（部署到 Vercel 后就可以）', 5000);
+    if (!window.isSecureContext) return toast('录音需要 https 网址', 5000);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder)
       return toast('这个浏览器不支持录音。iPhone 请用 Safari（iOS 14.3 以上），Android 请用 Chrome', 6000);
     this.busy = true;
-    $('#rState').textContent = '正在打开麦克风…';
-    $('#rTime').textContent = '0:00';
-    $('#rStop').disabled = true;
+    $('#rState').textContent = '正在打开麦克风…'; $('#rTime').textContent = '0:00'; $('#rStop').disabled = true;
     $('#recorder').hidden = false; lockScroll();
-    try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    } catch (e) {
-      this.busy = false; $('#recorder').hidden = true; lockScroll();
-      return toast(micErr(e), 7000);
-    }
-    if (!this.busy) { this.release(); return; } // 打开麦克风期间按了取消
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { this.busy = false; $('#recorder').hidden = true; lockScroll(); return toast(micErr(e), 7000); }
+    if (!this.busy) { this.release(); return; }
     const mime = pickMime();
     try { this.mr = mime ? new MediaRecorder(this.stream, { mimeType: mime }) : new MediaRecorder(this.stream); }
     catch (_) { this.mr = new MediaRecorder(this.stream); }
     this.chunks = []; this.keep = true;
     this.mr.ondataavailable = e => { if (e.data && e.data.size) this.chunks.push(e.data); };
     this.mr.onstop = () => this.finish();
-    this.mr.onerror = e => { toast('录音出错：' + ((e.error && e.error.message) || '未知错误')); };
+    this.mr.onerror = e => toast('录音出错：' + ((e.error && e.error.message) || '未知错误'));
     this.mr.start(1000);
     this.t0 = Date.now();
-    $('#rState').textContent = '录音中';
-    $('#rStop').disabled = false;
+    $('#rState').textContent = '录音中'; $('#rStop').disabled = false;
     this.timer = setInterval(() => {
       const s = (Date.now() - this.t0) / 1000;
       $('#rTime').textContent = fmtDur(s);
-      if (s >= this.MAX) { toast('已录满 30 分钟，自动保存'); this.stop(true); }
+      if (s >= this.MAX) { toast('已录满 30 分钟，自动停止'); this.stop(true); }
     }, 250);
   },
   stop(keep) {
@@ -476,15 +644,13 @@ const Rec = {
   finish() {
     const dur = this.t0 ? (Date.now() - this.t0) / 1000 : 0;
     const mr = this.mr, chunks = this.chunks, keep = this.keep;
-    this.release();
-    this.mr = null; this.chunks = []; this.t0 = 0; this.busy = false;
+    this.release(); this.mr = null; this.chunks = []; this.t0 = 0; this.busy = false;
     $('#recorder').hidden = true; lockScroll();
     if (!keep) return;
     if (!chunks.length || dur < 0.5) return toast('录音太短，没有保存');
     const type = ((mr && mr.mimeType) || chunks[0].type || 'audio/webm').split(';')[0];
-    const blob = new Blob(chunks, { type });
     if ($('#composer').hidden) Composer.open();
-    Composer.add([{ type: 'audio', blob, mime: type, dur }]);
+    Composer.add([{ type: 'audio', blob: new Blob(chunks, { type }), mime: type, dur }]);
   },
 };
 $('#rStop').onclick = () => Rec.stop(true);
@@ -493,74 +659,88 @@ $('#rCancel').onclick = () => {
   else { Rec.busy = false; Rec.release(); $('#recorder').hidden = true; lockScroll(); }
 };
 document.addEventListener('visibilitychange', () => {
-  // 切到后台时，手机会停掉麦克风：先把已经录到的部分存起来
   if (document.hidden && Rec.mr && Rec.mr.state === 'recording') Rec.stop(true);
 });
 
 /* ============ 播放录音 ============ */
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const Player = {
-  a: new Audio(), fid: null, row: null, url: null, dur: 0, unlocked: false,
+  a: new Audio(), key: null, row: null, dur: 0, unlocked: false,
   init() {
-    const a = this.a;
-    a.preload = 'auto';
+    const a = this.a; a.preload = 'auto';
     a.ontimeupdate = () => {
       if (!this.row) return;
       const d = this.dur || (isFinite(a.duration) ? a.duration : 0);
       this.row.querySelector('.bar i').style.width = d ? Math.min(100, a.currentTime / d * 100) + '%' : '0';
       this.row.querySelector('.dur').textContent = fmtDur(a.currentTime) + '/' + fmtDur(d);
     };
-    a.onplay = () => this.btn('❚❚');
-    a.onpause = () => this.btn('▶');
-    a.onended = () => this.stop();
+    a.onplay = () => this.btn('❚❚'); a.onpause = () => this.btn('▶'); a.onended = () => this.stop();
   },
   btn(t) { if (this.row) this.row.querySelector('.play').textContent = t; },
   async toggle(item, row) {
-    if (!this.unlocked) { // iPhone：第一次点按时先“解锁”播放器
-      this.unlocked = true;
-      try { this.a.src = SILENT; this.a.play().catch(() => {}); } catch (_) {}
-    }
-    if (this.fid === item.fid) { if (this.a.paused) this.a.play().catch(e => toast('无法播放：' + e.message)); else this.a.pause(); return; }
+    if (!this.unlocked) { this.unlocked = true; try { this.a.src = SILENT; this.a.play().catch(() => {}); } catch (_) {} }
+    const key = item.path;
+    if (this.key === key) { if (this.a.paused) this.a.play().catch(e => toast('无法播放：' + e.message)); else this.a.pause(); return; }
     this.stop();
-    const fid = item.fid;
-    this.fid = fid; this.row = row; this.dur = item.dur || 0;
-    const blob = await getFile(fid).catch(() => null);
-    if (this.fid !== fid) return;
-    if (!blob) { toast('找不到这段录音'); this.stop(); return; }
-    this.url = URL.createObjectURL(blob);
-    this.a.src = this.url;
+    this.key = key; this.row = row; this.dur = item.dur || 0;
+    this.btn('…');
+    let url = null;
+    try { url = await signedUrl(key); } catch (e) { toast(errMsg(e)); }
+    if (this.key !== key) return;
+    if (!url) { toast('找不到这段录音'); this.stop(); return; }
+    this.a.src = url;
     try { await this.a.play(); }
-    catch (e) { if (this.fid === fid) { toast('这部手机无法播放这个录音格式'); this.stop(); } }
+    catch (e) { if (this.key === key) { toast('这部手机无法播放这个录音格式'); this.stop(); } }
   },
   stop() {
     try { this.a.pause(); } catch (_) {}
-    if (this.row) {
-      this.btn('▶');
-      this.row.querySelector('.bar i').style.width = '0';
-      this.row.querySelector('.dur').textContent = fmtDur(this.dur);
-    }
-    if (this.url) URL.revokeObjectURL(this.url);
-    this.url = null; this.fid = null; this.row = null;
+    if (this.row) { this.btn('▶'); this.row.querySelector('.bar i').style.width = '0'; this.row.querySelector('.dur').textContent = fmtDur(this.dur); }
+    this.key = null; this.row = null;
   },
 };
 Player.init();
 
-/* ============ 编辑记录 ============ */
+/* ============ 发布 / 编辑记录 ============ */
 const MOODS = ['😊', '😄', '🥰', '😌', '😐', '😴', '😔', '😢', '😠', '🤒'];
+const VIS = {
+  private: { icon: '🔒', label: '只有自己', hint: '只有你自己看得到' },
+  friends: { icon: '👫', label: '好友', hint: '你的好友都看得到' },
+  circle: { icon: '👨‍👩‍👧', label: '圈子', hint: '只有这个圈子里的人看得到' },
+  public: { icon: '🌏', label: '所有人', hint: '所有用户都看得到（会出现在广场）' },
+};
 const Composer = {
-  editId: null, items: [], removed: [], mood: '', urls: [], timeTouched: false, orig: null,
+  editId: null, orig: null, items: [], removed: [], mood: '', vis: 'friends', urls: [], timeTouched: false, saving: false,
   open(entry) {
     this.editId = entry ? entry.id : null;
     this.orig = entry || null;
     this.items = entry ? entry.items.map(it => ({ ...it })) : [];
     this.removed = [];
     this.mood = entry ? entry.mood || '' : '';
+    this.vis = entry ? entry.visibility : store.get('lastVis', 'friends');
     this.timeTouched = false;
     $('#cTitle').textContent = entry ? '编辑记录' : '新记录';
-    $('#cTime').value = toLocalInput(entry ? entry.ts : Date.now());
+    $('#cSave').textContent = entry ? '保存' : '发布';
+    $('#cTime').value = toLocalInput(entry ? entry.tsMs : Date.now());
     $('#cText').value = entry ? entry.text || '' : '';
-    this.renderMoods(); this.renderItems();
+    const sel = $('#cCircle'); sel.textContent = '';
+    for (const c of Social.circles) sel.append(h('option', { value: c.id, text: c.name }));
+    const wantCircle = (entry && entry.circle_id) || (App.tab === 'circle' && App.circleId) || store.get('lastCircle', '');
+    if (Social.circles.some(c => c.id === wantCircle)) sel.value = wantCircle;
+    if (this.vis === 'circle' && !Social.circles.length) this.vis = 'friends';
+    this.renderVis(); this.renderMoods(); this.renderItems();
     $('#composer').hidden = false; lockScroll();
+  },
+  setVis(v) {
+    if (v === 'circle' && !Social.circles.length) {
+      toast('你还没有加入任何圈子', 4000, '去建立 / 加入', () => Panel.open('circles'));
+      return;
+    }
+    this.vis = v; this.renderVis();
+  },
+  renderVis() {
+    document.querySelectorAll('#cVis button').forEach(b => b.classList.toggle('on', b.dataset.v === this.vis));
+    $('#cCircleRow').hidden = this.vis !== 'circle';
+    $('#cVisHint').textContent = VIS[this.vis].hint;
   },
   setTime(ts) { if (!this.timeTouched) $('#cTime').value = toLocalInput(ts); },
   add(items) { this.items.push(...items); this.renderItems(); },
@@ -574,11 +754,10 @@ const Composer = {
     this.items.forEach((it, i) => {
       const x = h('button', { class: 'x', type: 'button', 'aria-label': '移除', onclick: () => this.remove(i) }, '✕');
       if (it.type === 'photo') {
-        const src = it.thumb || (it.blob && it.blob.type.startsWith('image/') ? it.blob : null);
-        let inner;
-        if (src) { const u = URL.createObjectURL(src); this.urls.push(u); inner = h('img', { src: u, alt: '' }); }
-        else inner = h('span', { text: '照片\n(无预览)' });
-        box.append(h('div', { class: 'it' }, inner, x));
+        let src = null;
+        if (it.path) { const u = Urls.get(it.thumb || it.path); src = u ? u.url : null; }
+        else { const b = it.thumbBlob || (it.blob && /^image\/(jpeg|png|webp|gif)/.test(it.blob.type) ? it.blob : null); if (b) { src = URL.createObjectURL(b); this.urls.push(src); } }
+        box.append(h('div', { class: 'it' }, src ? h('img', { src, alt: '' }) : h('span', { text: '照片\n(无预览)' }), x));
       } else {
         box.append(h('div', { class: 'it au' }, h('span', null, '🎙️', h('br'), fmtDur(it.dur)), x));
       }
@@ -586,57 +765,80 @@ const Composer = {
   },
   remove(i) {
     const [it] = this.items.splice(i, 1);
-    if (it && it.fid) this.removed.push(it.fid);
+    if (it && it.path) { this.removed.push(it.path); if (it.thumb) this.removed.push(it.thumb); }
     this.renderItems();
   },
   dirty() {
     if (!this.orig) return this.items.length > 0 || $('#cText').value.trim() !== '';
-    return this.removed.length || this.items.some(it => !it.fid) || $('#cText').value !== (this.orig.text || '') || this.mood !== (this.orig.mood || '');
+    return this.removed.length || this.items.some(it => !it.path) || $('#cText').value !== (this.orig.text || '') || this.mood !== (this.orig.mood || '') || this.vis !== this.orig.visibility;
   },
   close(force) {
-    if (!force && this.dirty() && !confirm('放弃这次修改？')) return;
+    if (this.saving) return;
+    if (!force && this.dirty() && !confirm('放弃这次的内容？')) return;
     this.urls.forEach(u => URL.revokeObjectURL(u)); this.urls = [];
     this.items = []; this.removed = []; this.orig = null; this.editId = null;
     $('#composer').hidden = true; lockScroll();
   },
   async save() {
+    if (this.saving) return;
     const text = $('#cText').value.trim();
     if (!text && !this.items.length) { toast('写点字，或者加一张照片 / 一段录音'); return; }
-    let ts = fromLocalInput($('#cTime').value);
-    if (!isFinite(ts)) ts = this.orig ? this.orig.ts : Date.now();
-    const newFiles = [], items = [];
-    for (const it of this.items) {
-      let fid = it.fid;
-      if (!fid) { fid = uid(); newFiles.push({ id: fid, blob: it.blob }); }
-      const m = { fid, type: it.type, mime: it.mime || (it.blob && it.blob.type) || '' };
-      if (it.type === 'photo') { m.w = it.w || 0; m.h = it.h || 0; m.thumb = it.thumb || null; }
-      else m.dur = it.dur || 0;
-      items.push(m);
+    if (navigator.onLine === false) { toast('现在没有网络，连上网络后再按发布（内容不会不见）', 5000); return; }
+    let circleId = null;
+    if (this.vis === 'circle') {
+      circleId = $('#cCircle').value;
+      if (!circleId) { toast('请选择要分享到哪个圈子'); return; }
     }
-    const now = Date.now();
-    const entry = { id: this.editId || uid(), ts, text, mood: this.mood, items, createdAt: this.orig ? this.orig.createdAt : now, updatedAt: now };
-    const btn = $('#cSave'); btn.disabled = true;
-    const isEdit = !!this.editId;
+    let ts = fromLocalInput($('#cTime').value);
+    if (!isFinite(ts)) ts = this.orig ? this.orig.tsMs : Date.now();
+    const id = this.editId || uuid();
+    const me = ME.id, uploaded = [], items = [];
+    const newOnes = this.items.filter(it => !it.path);
+    const btn = $('#cSave'); btn.disabled = true; this.saving = true;
     try {
-      await saveEntry(entry, newFiles, this.removed);
-      askPersist();
+      let n = 0;
+      for (const it of this.items) {
+        if (it.path) { items.push({ type: it.type, path: it.path, thumb: it.thumb || null, mime: it.mime, w: it.w || 0, h: it.h || 0, dur: it.dur || 0 }); continue; }
+        n++;
+        toast(newOnes.length > 1 ? `上传中 ${n}/${newOnes.length}…` : '上传中…', 0);
+        const fid = uid();
+        const path = `${me}/${id}/${fid}.${extFor(it.mime, it.type)}`;
+        await ok(sb.storage.from(BUCKET).upload(path, it.blob, { contentType: it.mime || it.blob.type || 'application/octet-stream', cacheControl: '31536000', upsert: false }));
+        uploaded.push(path);
+        let thumb = null;
+        if (it.thumbBlob) {
+          thumb = `${me}/${id}/${fid}_t.jpg`;
+          await ok(sb.storage.from(BUCKET).upload(thumb, it.thumbBlob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false }));
+          uploaded.push(thumb);
+        }
+        items.push({ type: it.type, path, thumb, mime: it.mime, w: it.w || 0, h: it.h || 0, dur: it.dur || 0 });
+      }
+      toast('保存中…', 0);
+      const row = { text, mood: this.mood, visibility: this.vis, circle_id: circleId, items, ts: new Date(ts).toISOString() };
+      if (this.editId) await ok(sb.from('entries').update(row).eq('id', id).eq('user_id', me));
+      else await ok(sb.from('entries').insert({ id, user_id: me, ...row }));
+      if (this.removed.length) sb.storage.from(BUCKET).remove(this.removed).catch(() => {});
+      store.set('lastVis', this.vis); if (circleId) store.set('lastCircle', circleId);
+      const isEdit = !!this.editId;
+      this.saving = false;
       this.close(true);
-      await App.load();
-      toast(isEdit ? '已更新' : '已记录 ✓');
-    } catch (e) { toast(dbErr(e), 6000); }
-    finally { btn.disabled = false; }
+      toast(isEdit ? '已更新' : `已发布 ✓（${VIS[row.visibility].icon} ${row.visibility === 'circle' ? Social.circleName(circleId) : VIS[row.visibility].label}）`);
+      App.reload();
+    } catch (e) {
+      if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded).catch(() => {});
+      toast('发布失败：' + errMsg(e) + '（内容还在，可以再按一次）', 7000);
+    } finally { btn.disabled = false; this.saving = false; }
   },
 };
 $('#cCancel').onclick = () => Composer.close();
 $('#cSave').onclick = () => Composer.save();
 $('#cTime').addEventListener('input', () => { Composer.timeTouched = true; });
+document.querySelectorAll('#cVis button').forEach(b => b.addEventListener('click', () => Composer.setVis(b.dataset.v)));
 
 /* ============ 选项面板 ============ */
 function showActions(list) {
   const box = $('#actionList'); box.textContent = '';
-  for (const a of list) {
-    box.append(h('button', { class: a.danger ? 'danger' : '', onclick: () => { closeActions(); a.fn && a.fn(); } }, a.label, a.sub ? h('small', { text: a.sub }) : null));
-  }
+  for (const a of list) box.append(h('button', { class: a.danger ? 'danger' : '', onclick: () => { closeActions(); a.fn && a.fn(); } }, a.label, a.sub ? h('small', { text: a.sub }) : null));
   box.append(h('button', { onclick: closeActions, style: 'text-align:center;color:var(--muted)' }, '取消'));
   $('#actions').hidden = false; lockScroll();
 }
@@ -645,37 +847,35 @@ $('#actions').addEventListener('click', e => { if (e.target.id === 'actions') cl
 
 /* ============ 看大图 ============ */
 const Viewer = {
-  list: [], i: 0, url: null, ts: 0, sx: null,
+  list: [], i: 0, ts: 0, sx: null,
   open(entry, idx) {
     this.list = entry.items.filter(it => it.type === 'photo');
-    this.ts = entry.ts; this.i = idx;
-    $('#viewer').hidden = false; lockScroll();
-    this.show();
+    this.ts = entry.tsMs; this.i = idx;
+    $('#viewer').hidden = false; lockScroll(); this.show();
   },
   async show() {
-    const it = this.list[this.i];
-    if (this.url) { URL.revokeObjectURL(this.url); this.url = null; }
-    const img = $('#vImg'), msg = $('#vMsg');
+    const it = this.list[this.i], img = $('#vImg'), msg = $('#vMsg');
     img.hidden = true; msg.hidden = true; img.removeAttribute('src');
     $('#vInfo').textContent = `${dayKey(this.ts)} ${hm(this.ts)}` + (this.list.length > 1 ? `  ·  ${this.i + 1}/${this.list.length}` : '');
     $('#vPrev').hidden = this.i === 0; $('#vNext').hidden = this.i >= this.list.length - 1;
     const want = this.i;
-    const blob = await getFile(it.fid).catch(() => null);
+    msg.textContent = '载入中…'; msg.hidden = false;
+    let url = null; try { url = await signedUrl(it.path); } catch (e) { msg.textContent = errMsg(e); return; }
     if (want !== this.i || $('#viewer').hidden) return;
-    if (!blob) { msg.textContent = '找不到这张照片'; msg.hidden = false; return; }
-    this.blob = blob;
-    this.url = URL.createObjectURL(blob);
+    if (!url) { msg.textContent = '找不到这张照片'; return; }
     img.onerror = () => { img.hidden = true; msg.textContent = '这个格式（例如 HEIC）无法在这个浏览器预览，可以按「保存」把原图存下来'; msg.hidden = false; };
-    img.onload = () => { img.hidden = false; };
-    img.src = this.url;
+    img.onload = () => { img.hidden = false; msg.hidden = true; };
+    img.src = url;
   },
   go(d) { const n = this.i + d; if (n >= 0 && n < this.list.length) { this.i = n; this.show(); } },
-  close() { if (this.url) URL.revokeObjectURL(this.url); this.url = null; this.blob = null; $('#vImg').removeAttribute('src'); $('#viewer').hidden = true; lockScroll(); },
+  close() { $('#vImg').removeAttribute('src'); $('#viewer').hidden = true; lockScroll(); },
   async save() {
-    if (!this.blob) return;
     const it = this.list[this.i];
-    const name = `日常_${fileStamp(this.ts)}_${this.i + 1}.${extFor(it.mime || this.blob.type, 'photo')}`;
-    await saveBlob(this.blob, name);
+    try {
+      const url = await signedUrl(it.path);
+      const blob = await (await fetch(url)).blob();
+      await saveBlob(blob, `日常_${dayKey(this.ts)}_${this.i + 1}.${extFor(it.mime || blob.type, 'photo')}`);
+    } catch (e) { toast('保存失败：' + errMsg(e)); }
   },
 };
 $('#vClose').onclick = () => Viewer.close();
@@ -694,228 +894,371 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') Viewer.go(-1);
   if (e.key === 'ArrowRight') Viewer.go(1);
 });
-
-/* ============ 下载 / 分享文件 ============ */
-function fileStamp(ts) { const d = new Date(ts); return `${dayKey(ts)}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
-function extFor(mime, type) {
-  const m = (mime || '').split(';')[0].toLowerCase();
-  const map = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif',
-    'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/amr': 'amr' };
-  return map[m] || (type === 'photo' ? 'jpg' : 'bin');
-}
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
+  const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60e3);
 }
 async function saveBlob(blob, name) {
   const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   downloadBlob(blob, name);
 }
+async function shareText(text, okMsg) {
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast(okMsg || '已复制，可以贴到 WhatsApp 给朋友'); }
+  catch (_) { prompt('复制下面的文字：', text); }
+}
 
-/* ============ 备份：ZIP（不压缩，照片和录音可以直接打开） ============ */
-const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-function dosTime(d) {
-  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
-           date: ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
-}
-async function makeZip(files, onProgress) {
-  const enc = new TextEncoder(), parts = [], central = [];
-  const { time, date } = dosTime(new Date());
-  let offset = 0;
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i], name = enc.encode(f.name);
-    const buf = new Uint8Array(await f.blob.arrayBuffer());
-    const crc = crc32(buf), size = buf.length;
-    const v = new DataView(new ArrayBuffer(30));
-    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
-    v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true);
-    v.setUint32(18, size, true); v.setUint32(22, size, true); v.setUint16(26, name.length, true); v.setUint16(28, 0, true);
-    parts.push(v.buffer, name, f.blob);
-    central.push({ name, crc, size, offset });
-    offset += 30 + name.length + size;
-    if (offset > 0xFFFFFFF0) throw new Error('备份超过 4GB，请分次导出');
-    onProgress && onProgress(i + 1, files.length);
-  }
-  let cdSize = 0;
-  for (const c of central) {
-    const v = new DataView(new ArrayBuffer(46));
-    v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x0800, true);
-    v.setUint16(10, 0, true); v.setUint16(12, time, true); v.setUint16(14, date, true); v.setUint32(16, c.crc, true);
-    v.setUint32(20, c.size, true); v.setUint32(24, c.size, true); v.setUint16(28, c.name.length, true);
-    v.setUint16(30, 0, true); v.setUint16(32, 0, true); v.setUint16(34, 0, true); v.setUint16(36, 0, true);
-    v.setUint32(38, 0, true); v.setUint32(42, c.offset, true);
-    parts.push(v.buffer, c.name);
-    cdSize += 46 + c.name.length;
-  }
-  const e = new DataView(new ArrayBuffer(22));
-  e.setUint32(0, 0x06054b50, true); e.setUint16(8, central.length, true); e.setUint16(10, central.length, true);
-  e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
-  parts.push(e.buffer);
-  if (central.length > 65535) throw new Error('文件太多，请分次导出');
-  return new Blob(parts, { type: 'application/zip' });
-}
-async function readZip(file) {
-  const tailStart = Math.max(0, file.size - 65557);
-  const tail = new DataView(await file.slice(tailStart).arrayBuffer());
-  let p = -1;
-  for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
-  if (p < 0) throw new Error('这不是 ZIP 文件');
-  const count = tail.getUint16(p + 10, true), cdSize = tail.getUint32(p + 12, true), cdOff = tail.getUint32(p + 16, true);
-  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
-  const dec = new TextDecoder(), map = new Map();
-  let q = 0;
-  for (let i = 0; i < count; i++) {
-    if (cd.getUint32(q, true) !== 0x02014b50) throw new Error('ZIP 文件已损坏');
-    const method = cd.getUint16(q + 10, true), csize = cd.getUint32(q + 20, true);
-    const nlen = cd.getUint16(q + 28, true), elen = cd.getUint16(q + 30, true), clen = cd.getUint16(q + 32, true);
-    const lho = cd.getUint32(q + 42, true);
-    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + q + 46, nlen));
-    map.set(name, { method, csize, lho });
-    q += 46 + nlen + elen + clen;
-  }
-  return {
-    has: n => map.has(n),
-    async get(n, type) {
-      const e = map.get(n);
-      if (!e) return null;
-      if (e.method !== 0) throw new Error('这个 ZIP 被重新压缩过，请使用 App 原本导出的备份文件');
-      const lh = new DataView(await file.slice(e.lho, e.lho + 30).arrayBuffer());
-      const start = e.lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
-      return file.slice(start, start + e.csize, type || '');
-    },
-  };
-}
-async function exportBackup() {
+/* ============ 面板：我的 / 好友 / 圈子 ============ */
+const AVATARS = ['🙂', '😎', '🤓', '🥳', '🐱', '🐶', '🐼', '🦊', '🐰', '🐻', '🐯', '🐸', '🐵', '🦄', '🌸', '🌻', '⭐', '🍜', '⚽', '🎸'];
+const Panel = {
+  page: null,
+  open(page) { this.page = page; $('#panel').hidden = false; lockScroll(); this.render(); },
+  close() { $('#panel').hidden = true; lockScroll(); this.page = null; },
+  render() {
+    const body = $('#pBody'); body.textContent = '';
+    const p = this.page;
+    $('#pTitle').textContent = { me: '我的', friends: '好友', circles: '圈子' }[p];
+    $('#pBack').textContent = p === 'me' ? '关闭' : '‹ 返回';
+    if (p === 'me') this.me(body); else if (p === 'friends') this.friends(body); else if (p === 'circles') this.circles(body);
+  },
+  me(body) {
+    let av = ME.avatar;
+    const nameIn = h('input', { value: ME.name, maxlength: '30', style: 'width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:16px;outline:none' });
+    const avBox = h('div', { class: 'avatars' });
+    const drawAv = () => { avBox.textContent = ''; for (const a of AVATARS) avBox.append(h('button', { class: a === av ? 'on' : '', onclick: () => { av = a; drawAv(); } }, a)); };
+    drawAv();
+    const saveBtn = h('button', { class: 'btn sm', onclick: async () => {
+      const name = nameIn.value.trim();
+      if (!name) return toast('名字不能是空的');
+      saveBtn.disabled = true;
+      try {
+        await ok(sb.from('profiles').update({ name, avatar: av }).eq('id', ME.id));
+        ME.name = name; ME.avatar = av; People.set(ME.id, { name, avatar: av });
+        $('#meAv').textContent = av; toast('已保存'); App.render();
+      } catch (e) { toast(errMsg(e)); } finally { saveBtn.disabled = false; }
+    } }, '保存');
+    const inc = Social.incoming.length;
+    body.append(
+      h('div', { class: 'sec' }, h('h4', { text: '名字和头像' }), h('div', { class: 'box' }, nameIn, h('div', { style: 'height:10px' }), avBox, h('div', { style: 'margin-top:10px;text-align:right' }, saveBtn))),
+      h('div', { class: 'sec list-btns box', style: 'padding:0' },
+        h('button', { onclick: () => this.go('friends') }, `👫 好友（${Social.friends.length}）`, inc ? h('small', { style: 'color:#e23b3b', text: `有 ${inc} 个好友邀请等你回复` }) : h('small', { text: `我的好友码：${ME.friend_code}` })),
+        h('button', { onclick: () => this.go('circles') }, `👨‍👩‍👧 圈子（${Social.circles.length}）`, h('small', { text: '家人群、朋友群，用邀请码加入' }))),
+      Legacy.count ? h('div', { class: 'sec list-btns box', style: 'padding:0' }, h('button', { onclick: () => { this.close(); Legacy.upload(); } }, `📤 上传手机里的旧记录（${Legacy.count} 条）`, h('small', { text: '上传后设为「只有自己」看得到，可以再改' }))) : null,
+      h('div', { class: 'sec list-btns box', style: 'padding:0' },
+        h('button', { class: 'danger', onclick: async () => { if (!confirm('确定要退出登录吗？')) return; this.close(); await sb.auth.signOut(); } }, '退出登录', h('small', { text: ME.email || '' }))),
+    );
+  },
+  go(p) { this.page = p; this.render(); },
+  friends(body) {
+    const me = ME;
+    const codeIn = h('input', { placeholder: '输入朋友的好友码', maxlength: '12', autocapitalize: 'characters' });
+    const addBtn = h('button', { class: 'btn sm', onclick: () => doAdd() }, '加好友');
+    const doAdd = async () => {
+      const code = codeIn.value.trim();
+      if (!code) return;
+      addBtn.disabled = true;
+      try { const r = await addFriendByCode(code); if (r) codeIn.value = ''; }
+      finally { addBtn.disabled = false; }
+    };
+    codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') doAdd(); });
+    const link = `${location.origin}${location.pathname}?friend=${me.friend_code}`;
+    body.append(
+      h('div', { class: 'sec' }, h('h4', { text: '我的好友码（给朋友加你）' }),
+        h('div', { class: 'box', style: 'display:flex;align-items:center;gap:10px' },
+          h('div', { class: 'code', style: 'flex:1', text: me.friend_code }),
+          h('button', { class: 'btn sm', onclick: () => shareText(`来「我的日常」加我做好友！我的好友码：${me.friend_code}\n${link}`) }, '分享'))),
+      h('div', { class: 'sec' }, h('h4', { text: '用好友码加朋友' }), h('div', { class: 'inline' }, codeIn, addBtn)),
+    );
+    const person = (id, sub, ...btns) => { const p = who(id); return h('div', { class: 'person' }, h('div', { class: 'av', text: p.avatar }), h('div', { class: 'nm' }, h('b', { text: p.name }), sub ? h('small', { text: sub }) : null), ...btns); };
+    if (Social.incoming.length) body.append(h('div', { class: 'sec' }, h('h4', { text: `好友邀请（${Social.incoming.length}）` }), h('div', { class: 'box' },
+      Social.incoming.map(id => person(id, '想加你做好友',
+        h('button', { class: 'yes', onclick: () => friendAction('accept', id) }, '接受'),
+        h('button', { onclick: () => friendAction('remove', id) }, '拒绝'))))));
+    body.append(h('div', { class: 'sec' }, h('h4', { text: `我的好友（${Social.friends.length}）` }), h('div', { class: 'box' },
+      Social.friends.length ? Social.friends.map(id => person(id, null, h('button', { onclick: () => { if (confirm(`确定要删除好友「${who(id).name}」吗？`)) friendAction('remove', id); } }, '删除')))
+        : h('div', { class: 'muted', text: '还没有好友。把你的好友码分享给朋友，或输入朋友的好友码。' }))));
+    if (Social.outgoing.length) body.append(h('div', { class: 'sec' }, h('h4', { text: '等待对方接受' }), h('div', { class: 'box' },
+      Social.outgoing.map(id => person(id, '已发出邀请', h('button', { onclick: () => friendAction('remove', id) }, '取消'))))));
+  },
+  circles(body) {
+    const nameIn = h('input', { placeholder: '圈子名称，例如：我们家', maxlength: '30', style: 'text-transform:none' });
+    const codeIn = h('input', { placeholder: '输入邀请码', maxlength: '12', autocapitalize: 'characters' });
+    const mk = h('button', { class: 'btn sm', onclick: async () => {
+      const n = nameIn.value.trim(); if (!n) return toast('请输入圈子名称');
+      mk.disabled = true;
+      try { const c = await ok(sb.rpc('create_circle', { circle_name: n })); nameIn.value = ''; await Social.load(); toast(`已建立「${c.name}」，把邀请码分享给家人朋友吧`); this.render(); App.renderCircleTabs(); }
+      catch (e) { toast(errMsg(e)); } finally { mk.disabled = false; }
+    } }, '建立');
+    const jn = h('button', { class: 'btn sm', onclick: async () => {
+      const code = codeIn.value.trim(); if (!code) return;
+      jn.disabled = true;
+      try { if (await joinCircleByCode(code)) codeIn.value = ''; } finally { jn.disabled = false; }
+    } }, '加入');
+    const list = Social.circles.length ? Social.circles.map(c => {
+      const link = `${location.origin}${location.pathname}?join=${c.invite_code}`;
+      return h('div', { class: 'person' },
+        h('div', { class: 'av', text: '👨‍👩‍👧' }),
+        h('div', { class: 'nm' }, h('b', { text: c.name }), h('small', { text: `${Social.memberCount[c.id] || 1} 人 · 邀请码 ${c.invite_code}` })),
+        h('button', { class: 'yes', onclick: () => shareText(`来「我的日常」加入我的圈子「${c.name}」！邀请码：${c.invite_code}\n${link}`) }, '邀请'),
+        h('button', { onclick: () => leaveCircle(c) }, '退出'));
+    }) : h('div', { class: 'muted', text: '还没有圈子。建立一个家人群或朋友群，再把邀请码分享出去。' });
+    body.append(
+      h('div', { class: 'sec' }, h('h4', { text: `我的圈子（${Social.circles.length}）` }), h('div', { class: 'box' }, list)),
+      h('div', { class: 'sec' }, h('h4', { text: '建立新圈子' }), h('div', { class: 'inline' }, nameIn, mk)),
+      h('div', { class: 'sec' }, h('h4', { text: '用邀请码加入圈子' }), h('div', { class: 'inline' }, codeIn, jn)),
+    );
+  },
+};
+$('#pBack').onclick = () => { if (Panel.page === 'me') Panel.close(); else Panel.go('me'); };
+$('#btnMe').onclick = async () => { Panel.open('me'); try { await Social.load(); if (!$('#panel').hidden) Panel.render(); } catch (_) {} };
+
+async function addFriendByCode(code) {
   try {
-    const entries = (await getAllEntries()).sort((a, b) => a.ts - b.ts);
-    if (!entries.length) return toast('还没有记录可以备份');
-    toast('正在准备备份…', 0);
-    const files = [], meta = [];
-    for (const e of entries) {
-      const m = { id: e.id, ts: e.ts, time: `${dayKey(e.ts)} ${hm(e.ts)}`, text: e.text, mood: e.mood, createdAt: e.createdAt, updatedAt: e.updatedAt, items: [] };
-      for (const it of e.items) {
-        const o = { fid: it.fid, type: it.type, mime: it.mime };
-        if (it.type === 'photo') { o.w = it.w; o.h = it.h; } else o.dur = it.dur;
-        const blob = await getFile(it.fid);
-        if (blob) { o.path = `${it.type === 'photo' ? 'photos' : 'audio'}/${fileStamp(e.ts)}_${it.fid}.${extFor(it.mime || blob.type, it.type)}`; files.push({ name: o.path, blob }); }
-        if (it.thumb) { o.thumbPath = `thumbs/${it.fid}.jpg`; files.push({ name: o.thumbPath, blob: it.thumb }); }
-        m.items.push(o);
-      }
-      meta.push(m);
-    }
-    const json = JSON.stringify({ app: 'daily-life', version: 1, exportedAt: Date.now(), count: meta.length, entries: meta }, null, 1);
-    files.unshift({ name: 'journal.json', blob: new Blob([json], { type: 'application/json' }) });
-    const zip = await makeZip(files, (i, n) => { if (i % 20 === 0) $('#toastMsg').textContent = `正在打包 ${i}/${n}…`; });
-    hideToast();
-    const name = `我的日常备份_${dayKey(Date.now())}.zip`;
-    try { localStorage.setItem('lastBackup', String(Date.now())); } catch (_) {}
-    showActions([
-      { label: `💾 保存备份文件（${fmtSize(zip.size)}）`, sub: 'iPhone 会出现分享面板，选「存储到文件」', fn: () => saveBlob(zip, name) },
-    ]);
-    App.renderBanners();
-  } catch (e) { hideToast(); toast('备份失败：' + e.message, 6000); }
+    const r = await ok(sb.rpc('add_friend', { code }));
+    const msg = { requested: '已发出好友邀请，等对方接受', accepted: '你们已经成为好友了 🎉', already: '你们已经是好友了', pending: '已经发过邀请，等对方接受', self: '这是你自己的好友码', not_found: '找不到这个好友码，请检查一下' }[r] || r;
+    toast(msg, 3500);
+    await Social.load(); if (!$('#panel').hidden) Panel.render();
+    if (r === 'accepted') App.reload();
+    return r !== 'not_found' && r !== 'self';
+  } catch (e) { toast(errMsg(e)); return false; }
 }
-async function importBackup(file) {
+async function joinCircleByCode(code) {
   try {
-    toast('正在读取备份…', 0);
-    const z = await readZip(file);
-    const jb = await z.get('journal.json', 'application/json');
-    if (!jb) throw new Error('找不到 journal.json，这不是「我的日常」的备份');
-    const data = JSON.parse(await jb.text());
-    if (data.app !== 'daily-life' || !Array.isArray(data.entries)) throw new Error('这不是「我的日常」的备份');
-    let n = 0, missing = 0;
-    for (const m of data.entries) {
-      const items = [], newFiles = [];
-      for (const o of m.items || []) {
-        const blob = o.path ? await z.get(o.path, o.mime) : null;
-        if (!blob) { missing++; continue; }
-        const thumb = o.thumbPath ? await z.get(o.thumbPath, 'image/jpeg') : null;
-        const it = { fid: o.fid || uid(), type: o.type === 'audio' ? 'audio' : 'photo', mime: o.mime || blob.type };
-        if (it.type === 'photo') { it.w = o.w || 0; it.h = o.h || 0; it.thumb = thumb; } else it.dur = o.dur || 0;
-        newFiles.push({ id: it.fid, blob });
-        items.push(it);
-      }
-      const entry = { id: m.id || uid(), ts: Number(m.ts) || Date.now(), text: String(m.text || ''), mood: m.mood || '', items, createdAt: m.createdAt || m.ts, updatedAt: m.updatedAt || m.ts };
-      await saveEntry(entry, newFiles, []);
-      n++;
-      if (n % 10 === 0) $('#toastMsg').textContent = `正在导入 ${n}/${data.entries.length}…`;
-    }
-    hideToast();
-    askPersist();
-    await App.load();
-    toast(`导入完成：${n} 条记录` + (missing ? `（${missing} 个文件缺失）` : ''), 5000);
-  } catch (e) { hideToast(); toast('导入失败：' + (e.name === 'QuotaExceededError' ? dbErr(e) : e.message), 7000); }
+    const c = await ok(sb.rpc('join_circle', { code }));
+    if (!c || !c.id) { toast('找不到这个邀请码，请检查一下'); return false; }
+    await Social.load(); App.renderCircleTabs();
+    toast(`已加入圈子「${c.name}」🎉`, 3500);
+    if (!$('#panel').hidden) Panel.render();
+    App.setTab('circle', c.id);
+    return true;
+  } catch (e) { toast(errMsg(e)); return false; }
 }
+async function friendAction(kind, id) {
+  try {
+    if (kind === 'accept') await ok(sb.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', ME.id));
+    else {
+      await ok(sb.from('friendships').delete().eq('requester', ME.id).eq('addressee', id));
+      await ok(sb.from('friendships').delete().eq('requester', id).eq('addressee', ME.id));
+    }
+    await Social.load(); Panel.render();
+    toast(kind === 'accept' ? '已成为好友 🎉' : '已删除');
+    App.reload();
+  } catch (e) { toast(errMsg(e)); }
+}
+async function leaveCircle(c) {
+  if (!confirm(`确定要退出「${c.name}」吗？退出后就看不到这个圈子的记录了。`)) return;
+  try {
+    await ok(sb.from('circle_members').delete().eq('circle_id', c.id).eq('user_id', ME.id));
+    await Social.load(); Panel.render(); App.renderCircleTabs();
+    if (App.tab === 'circle') App.setTab('circle');
+    toast('已退出圈子');
+  } catch (e) { toast(errMsg(e)); }
+}
+
+/* ============ 手机里的旧记录（单机版留下的） ============ */
+const Legacy = {
+  count: 0, list: [],
+  db() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('daily-life', 1);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'id' }).createIndex('ts', 'ts'); if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', { keyPath: 'id' }); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  async check() {
+    try {
+      const d = await this.db();
+      const all = await new Promise((res, rej) => { const q = d.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      const done = store.get('legacyDone', []);
+      this.list = all.filter(e => !done.includes(e.id)).sort((a, b) => a.ts - b.ts);
+      this.count = this.list.length;
+    } catch (_) { this.count = 0; }
+  },
+  async getFile(id) {
+    const d = await this.db();
+    return new Promise((res, rej) => { const q = d.transaction('files').objectStore('files').get(id); q.onsuccess = () => res(q.result ? q.result.blob : null); q.onerror = () => rej(q.error); });
+  },
+  async upload() {
+    if (!this.count) return;
+    if (!confirm(`要把手机里的 ${this.count} 条旧记录上传到云端吗？\n上传后设为「🔒 只有自己」看得到，之后可以逐条改成分享。`)) return;
+    const done = store.get('legacyDone', []);
+    let n = 0;
+    try {
+      for (const e of this.list) {
+        n++; toast(`上传旧记录 ${n}/${this.count}…`, 0);
+        const id = uuid(), items = [], uploaded = [];
+        try {
+          for (const it of e.items) {
+            const blob = await this.getFile(it.fid);
+            if (!blob) continue;
+            const mime = it.mime || blob.type || (it.type === 'photo' ? 'image/jpeg' : 'audio/webm');
+            const path = `${ME.id}/${id}/${it.fid}.${extFor(mime, it.type)}`;
+            await ok(sb.storage.from(BUCKET).upload(path, blob, { contentType: mime, upsert: true })); uploaded.push(path);
+            let thumb = null;
+            if (it.thumb) { thumb = `${ME.id}/${id}/${it.fid}_t.jpg`; await ok(sb.storage.from(BUCKET).upload(thumb, it.thumb, { contentType: 'image/jpeg', upsert: true })); uploaded.push(thumb); }
+            items.push({ type: it.type, path, thumb, mime, w: it.w || 0, h: it.h || 0, dur: it.dur || 0 });
+          }
+          await ok(sb.from('entries').insert({ id, user_id: ME.id, ts: new Date(e.ts).toISOString(), text: e.text || '', mood: e.mood || '', visibility: 'private', circle_id: null, items }));
+        } catch (err) { if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded).catch(() => {}); throw err; }
+        done.push(e.id); store.set('legacyDone', done);
+      }
+      hideToast(); toast(`旧记录上传完成：${n} 条 ✓`, 4000);
+    } catch (err) { hideToast(); toast(`上传到第 ${n} 条时失败：${errMsg(err)}。再按一次会从这里继续`, 7000); }
+    await this.check(); App.renderBanners(); App.reload();
+  },
+};
 
 /* ============ 主画面 ============ */
-const PAGE = 30;
+const PAGE = 20;
 const App = {
-  entries: [], filter: 'all', q: '', day: '', shown: PAGE, urls: [],
-  async load() {
-    try { this.entries = (await getAllEntries()).sort((a, b) => b.ts - a.ts); }
-    catch (e) { this.entries = []; toast('无法打开资料库：' + ((e && e.message) || e) + '（无痕模式不能使用）', 8000); }
+  tab: 'all', circleId: '', q: '', rows: [], cursor: null, done: false, loadingNow: false, seq: 0, started: false, lastLoad: 0,
+  async start() {
+    if (this.started) return;
+    this.started = true;
+    show('#appScreen');
+    $('#list').textContent = ''; $('#loading').hidden = false; $('#empty').hidden = true;
+    try {
+      const rows = await ok(sb.rpc('my_profile'));
+      const p = Array.isArray(rows) ? rows[0] : rows;
+      if (!p) throw new Error('找不到你的个人资料。请确认 supabase-setup.sql 已经执行（它会自动替已注册的帐号建立资料），然后重新登录');
+      const { data: { user } } = await sb.auth.getUser();
+      ME = { id: p.id, name: p.name, avatar: p.avatar, friend_code: p.friend_code, email: user && user.email };
+      People.set(ME.id, { name: ME.name, avatar: ME.avatar });
+      $('#meAv').textContent = ME.avatar;
+      await Social.load();
+    } catch (e) {
+      $('#loading').hidden = true;
+      this.showEmpty('⚠️', errMsg(e), h('button', { class: 'btn sm', onclick: () => { this.started = false; this.start(); } }, '再试一次'));
+      this.started = false;
+      return;
+    }
+    const saved = store.get('tab', 'all');
+    this.tab = ['all', 'mine', 'friends', 'circle', 'public'].includes(saved) ? saved : 'all';
+    this.circleId = store.get('circleTab', '');
+    this.renderCircleTabs();
+    this.markTabs();
+    this.renderBanners();
+    await this.handleLinks();
+    Legacy.check().then(() => this.renderBanners());
+    this.reload();
+  },
+  stop() {
+    this.started = false; this.lastLoad = 0; ME = null; People.clear(); Urls.clear(); this.rows = [];
+    Player.stop(); $('#list').textContent = '';
+    for (const s of ['#composer', '#panel', '#actions', '#viewer', '#recorder']) $(s).hidden = true;
+    lockScroll();
+  },
+  async handleLinks() {
+    const p = new URLSearchParams(location.search);
+    const f = p.get('friend') || sessionStorage.getItem('pendFriend'), j = p.get('join') || sessionStorage.getItem('pendJoin');
+    sessionStorage.removeItem('pendFriend'); sessionStorage.removeItem('pendJoin');
+    if (p.has('friend') || p.has('join')) history.replaceState(null, '', location.pathname);
+    if (f && f !== ME.friend_code) await addFriendByCode(f);
+    if (j) await joinCircleByCode(j);
+  },
+  markTabs() {
+    document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
+    $('#circleTabs').hidden = this.tab !== 'circle' || Social.circles.length < 2;
+    document.querySelectorAll('#circleTabs [data-cid]').forEach(b => b.classList.toggle('on', b.dataset.cid === this.circleId));
+  },
+  renderCircleTabs() {
+    const box = $('#circleTabs'); box.textContent = '';
+    if (!Social.circles.some(c => c.id === this.circleId)) this.circleId = Social.circles.length ? Social.circles[0].id : '';
+    for (const c of Social.circles) box.append(h('button', { class: 'chip', 'data-cid': c.id, onclick: () => this.setTab('circle', c.id) }, c.name));
+    this.markTabs();
+  },
+  setTab(tab, circleId) {
+    this.tab = tab; store.set('tab', tab);
+    if (circleId) { this.circleId = circleId; store.set('circleTab', circleId); }
+    this.renderCircleTabs();
+    this.reload(); scrollTo(0, 0);
+  },
+  query() {
+    let q = sb.from('entries').select('id,user_id,ts,text,mood,visibility,circle_id,items').order('ts', { ascending: false }).limit(PAGE);
+    if (this.cursor) q = q.lt('ts', this.cursor);
+    if (this.q) q = q.ilike('text', `%${this.q.replace(/[\\%_]/g, m => '\\' + m)}%`);
+    if (this.tab === 'mine') q = q.eq('user_id', ME.id);
+    else if (this.tab === 'friends') q = q.in('user_id', Social.friends);
+    else if (this.tab === 'circle') q = q.eq('visibility', 'circle').eq('circle_id', this.circleId);
+    else if (this.tab === 'public') q = q.eq('visibility', 'public');
+    return q;
+  },
+  async reload() { this.rows = []; this.cursor = null; this.done = false; this.seq++; this.render(); await this.more(); },
+  async more() {
+    if (this.done || !ME) return;
+    if (this.tab === 'friends' && !Social.friends.length) { this.done = true; this.render(); return; }
+    if (this.tab === 'circle' && !this.circleId) { this.done = true; this.render(); return; }
+    const seq = this.seq;
+    this.loadingNow = true; $('#loading').hidden = false; $('#moreBtn').hidden = true; $('#empty').hidden = true;
+    try {
+      const rows = await ok(this.query());
+      if (seq !== this.seq) return;
+      for (const r of rows) r.tsMs = Date.parse(r.ts);
+      await loadPeople(rows.map(r => r.user_id));
+      const paths = [];
+      for (const r of rows) for (const it of r.items || []) if (it.type === 'photo') paths.push(it.thumb || it.path);
+      if (paths.length) await signedUrls(paths).catch(() => {});
+      if (seq !== this.seq) return;
+      this.rows.push(...rows);
+      if (rows.length < PAGE) this.done = true;
+      if (rows.length) this.cursor = rows[rows.length - 1].ts;
+      this.lastLoad = Date.now();
+    } catch (e) {
+      if (seq !== this.seq) return;
+      this.loadingNow = false; $('#loading').hidden = true;
+      if (!this.rows.length) this.showEmpty('⚠️', '载入失败：' + errMsg(e), h('button', { class: 'btn sm', onclick: () => this.reload() }, '再试一次'));
+      else toast('载入失败：' + errMsg(e));
+      return;
+    }
+    this.loadingNow = false;
     this.render();
   },
-  match(e) {
-    if (this.filter === 'photo' && !e.items.some(i => i.type === 'photo')) return false;
-    if (this.filter === 'audio' && !e.items.some(i => i.type === 'audio')) return false;
-    if (this.filter === 'text' && !e.text) return false;
-    if (this.day && dayKey(e.ts) !== this.day) return false;
-    if (this.q && !(e.text || '').toLowerCase().includes(this.q.toLowerCase())) return false;
-    return true;
+  showEmpty(icon, text, act) {
+    $('#empty').hidden = false; $('#emptyIcon').textContent = icon; $('#emptyText').textContent = text;
+    const a = $('#emptyAct'); a.textContent = ''; if (act) a.append(act);
   },
   render() {
     Player.stop();
-    this.urls.forEach(u => URL.revokeObjectURL(u)); this.urls = [];
     const list = $('#list'); list.textContent = '';
-    const all = this.entries, rows = all.filter(e => this.match(e));
-    // 统计
-    const days = new Set(all.map(e => dayKey(e.ts))).size;
-    let photos = 0, secs = 0;
-    for (const e of all) for (const i of e.items) i.type === 'photo' ? photos++ : (secs += i.dur || 0);
-    $('#stats').textContent = all.length ? `记录了 ${days} 天 · ${all.length} 条 · ${photos} 张照片 · 录音 ${secs < 60 ? Math.round(secs) + ' 秒' : Math.round(secs / 60) + ' 分钟'}` : '';
-    this.renderBanners();
-    // 列表
-    const show = rows.slice(0, this.shown);
-    const perDay = new Map();
-    for (const r of rows) { const k = dayKey(r.ts); perDay.set(k, (perDay.get(k) || 0) + 1); }
-    let lastDay = '';
-    for (const e of show) {
-      const k = dayKey(e.ts);
-      if (k !== lastDay) {
-        lastDay = k;
-        const [a, b] = dayLabel(k);
-        list.append(h('div', { class: 'day' }, h('h2', { text: a }), h('span', { text: `${b} · ${perDay.get(k)} 条` })));
-      }
+    $('#loading').hidden = !this.loadingNow;
+    let last = '';
+    for (const e of this.rows) {
+      const k = dayKey(e.tsMs);
+      if (k !== last) { last = k; const [a, b] = dayLabel(k); list.append(h('div', { class: 'day' }, h('h2', { text: a }), h('span', { text: b }))); }
       list.append(this.card(e));
     }
-    $('#moreBtn').hidden = rows.length <= this.shown;
-    const empty = !rows.length;
-    $('#empty').hidden = !empty;
-    if (empty) $('#emptyText').innerHTML = all.length ? '没有符合条件的记录' : '还没有记录。<br>点下面的按钮，拍张照片或者录一段话开始吧。';
+    $('#moreBtn').hidden = this.done || this.loadingNow || !this.rows.length;
+    $('#empty').hidden = true;
+    if (!this.rows.length && !this.loadingNow && this.done) {
+      if (this.q) this.showEmpty('🔍', '没有找到符合的记录');
+      else if (this.tab === 'friends' && !Social.friends.length) this.showEmpty('👫', '还没有好友。分享你的好友码，或输入朋友的好友码。', h('button', { class: 'btn sm', onclick: () => Panel.open('friends') }, '加好友'));
+      else if (this.tab === 'circle' && !Social.circles.length) this.showEmpty('👨‍👩‍👧', '还没有圈子。建立一个家人群 / 朋友群，或用邀请码加入。', h('button', { class: 'btn sm', onclick: () => Panel.open('circles') }, '建立 / 加入圈子'));
+      else if (this.tab === 'public') this.showEmpty('🌏', '广场还没有人分享。发布时选「🌏 所有人」，就会出现在这里。');
+      else if (this.tab === 'friends') this.showEmpty('👫', '好友们还没有分享记录');
+      else if (this.tab === 'circle') this.showEmpty('👨‍👩‍👧', `「${Social.circleName(this.circleId)}」还没有记录，发第一条吧！`);
+      else this.showEmpty('📔', '还没有记录。点下面的按钮，拍张照片或者录一段话开始吧。');
+    }
   },
   card(e) {
-    const photos = e.items.filter(i => i.type === 'photo'), audios = e.items.filter(i => i.type === 'audio');
+    const mine = e.user_id === ME.id, p = who(e.user_id), v = VIS[e.visibility] || VIS.friends;
+    const where = e.visibility === 'circle' ? (e.circle_id ? Social.circleName(e.circle_id) : '圈子（已删除）') : v.label;
+    const photos = (e.items || []).filter(i => i.type === 'photo'), audios = (e.items || []).filter(i => i.type === 'audio');
     const card = h('article', { class: 'card' },
       h('div', { class: 'card-head' },
-        h('span', { text: hm(e.ts) }),
+        h('div', { class: 'av', text: p.avatar }),
+        h('div', { class: 'who' }, h('b', { text: mine ? `${p.name}（我）` : p.name }), h('span', { text: `${hm(e.tsMs)} · ${v.icon} ${where}` })),
         e.mood ? h('span', { class: 'mood', text: e.mood }) : null,
-        h('button', { class: 'more', 'aria-label': '更多', onclick: () => this.menu(e) }, '⋯')),
+        mine ? h('button', { class: 'more', 'aria-label': '更多', onclick: () => this.menu(e) }, '⋯') : null),
       e.text ? h('p', { class: 'text', text: e.text }) : null);
     if (photos.length) {
       const grid = h('div', { class: 'photos n' + Math.min(photos.length, 9) });
-      photos.forEach((p, i) => {
-        let inner;
-        if (p.thumb) { const u = URL.createObjectURL(p.thumb); this.urls.push(u); inner = h('img', { src: u, alt: '照片', loading: 'lazy' }); }
-        else inner = h('span', { text: '照片' });
-        grid.append(h('div', { class: 'ph', onclick: () => Viewer.open(e, i) }, inner));
+      photos.forEach((ph, i) => {
+        const u = Urls.get(ph.thumb || ph.path);
+        grid.append(h('div', { class: 'ph', onclick: () => Viewer.open(e, i) }, u ? h('img', { src: u.url, alt: '照片', loading: 'lazy' }) : h('span', { text: '照片' })));
       });
       card.append(grid);
     }
@@ -928,53 +1271,44 @@ const App = {
   },
   menu(e) {
     showActions([
-      { label: '✏️ 编辑', fn: () => Composer.open(e) },
+      { label: '✏️ 编辑', sub: '可以改文字、照片和可见范围', fn: () => Composer.open(e) },
       { label: '🗑️ 删除', danger: true, fn: () => this.del(e) },
     ]);
   },
   async del(e) {
+    if (!confirm('确定删除这条记录吗？照片和录音也会一起删除，无法恢复。')) return;
     try {
-      const blobs = await Promise.all(e.items.map(it => getFile(it.fid)));
-      await removeEntry(e);
-      await this.load();
-      toast('已删除', 6000, '撤销', async () => {
-        try {
-          const files = e.items.map((it, i) => ({ id: it.fid, blob: blobs[i] })).filter(f => f.blob);
-          await saveEntry(e, files, []);
-          await this.load();
-          toast('已恢复');
-        } catch (err) { toast(dbErr(err)); }
-      });
-    } catch (err) { toast('删除失败：' + err.message); }
+      await ok(sb.from('entries').delete().eq('id', e.id).eq('user_id', ME.id));
+      const paths = []; for (const it of e.items || []) { paths.push(it.path); if (it.thumb) paths.push(it.thumb); }
+      if (paths.length) sb.storage.from(BUCKET).remove(paths).catch(() => {});
+      this.rows = this.rows.filter(r => r.id !== e.id); this.render(); toast('已删除');
+    } catch (err) { toast('删除失败：' + errMsg(err)); }
   },
   renderBanners() {
     const box = $('#banners'); box.textContent = '';
-    if (this.day || this.q) return;
-    // 那年今天
-    const now = new Date(), md = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, y = now.getFullYear();
-    const past = this.entries.filter(e => { const k = dayKey(e.ts); return k.slice(5) === md && +k.slice(0, 4) < y; });
-    if (past.length) {
-      const key = dayKey(past[0].ts), yrs = y - +key.slice(0, 4);
-      box.append(h('button', { class: 'banner', onclick: () => this.setDay(key) }, '🕰️', h('span', null, h('b', { text: `${yrs} 年前的今天` }), `，你记录了 ${past.filter(e => dayKey(e.ts) === key).length} 条，点开看看`)));
-    }
-    // 备份提醒（资料只存在这部手机里）
-    let last = 0; try { last = +localStorage.getItem('lastBackup') || 0; } catch (_) {}
-    const oldest = this.entries.length ? this.entries[this.entries.length - 1].ts : 0;
-    const since = last || oldest;
-    if (this.entries.length >= 5 && Date.now() - since > 30 * 864e5) {
-      const d = Math.floor((Date.now() - since) / 864e5);
-      box.append(h('button', { class: 'banner', onclick: exportBackup }, '💾', h('span', null, last ? `上次备份是 ${d} 天前，` : '还没有备份过，', h('b', { text: '点这里备份' }), '（资料只存在这部手机里）')));
-    }
-  },
-  setDay(k) {
-    this.day = k; $('#dayPick').value = k; $('#dayClear').hidden = !k;
-    $('#dayChip').classList.toggle('on', !!k);
-    this.shown = PAGE; this.render(); scrollTo(0, 0);
+    if (Legacy.count) box.append(h('button', { class: 'banner', onclick: () => Legacy.upload() }, '📤', h('span', null, `手机里有 ${Legacy.count} 条旧记录还没上传，`, h('b', { text: '点这里上传到云端' }))));
+    if (Social.incoming.length) box.append(h('button', { class: 'banner', onclick: () => Panel.open('friends') }, '👋', h('span', null, h('b', { text: `${Social.incoming.length} 个好友邀请` }), '，点这里回复')));
   },
 };
+document.querySelectorAll('#tabs [data-tab]').forEach(b => b.addEventListener('click', () => App.setTab(b.dataset.tab)));
+$('#moreBtn').onclick = () => App.more();
+$('#btnRefresh').onclick = async () => { try { await Social.load(); App.renderCircleTabs(); App.renderBanners(); } catch (_) {} App.reload(); };
+$('#btnSearch').onclick = () => {
+  const s = $('#search'); s.hidden = !s.hidden;
+  if (s.hidden) { s.value = ''; if (App.q) { App.q = ''; App.reload(); } } else s.focus();
+};
+let qTimer;
+$('#search').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { App.q = e.target.value.trim(); App.reload(); }, 400); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && App.started && Date.now() - App.lastLoad > 2 * 60e3 && $('#composer').hidden) {
+    Social.load().then(() => { App.renderCircleTabs(); App.renderBanners(); }).catch(() => {});
+    App.reload();
+  }
+});
 
-/* ============ 事件绑定 ============ */
+/* ============ 底部按钮 ============ */
 function act(name) {
+  if (!ME) return;
   if (name === 'camera') $('#camIn').click();
   else if (name === 'pick') $('#pickIn').click();
   else if (name === 'record') Rec.start();
@@ -983,36 +1317,27 @@ function act(name) {
 document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
 $('#camIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f, true); });
 $('#pickIn').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f, false); });
-$('#importIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); });
-
-$('#chips').addEventListener('click', e => {
-  const b = e.target.closest('[data-f]'); if (!b) return;
-  App.filter = b.dataset.f; App.shown = PAGE;
-  document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
-  App.render();
-});
-$('#dayPick').addEventListener('change', e => App.setDay(e.target.value));
-$('#dayClear').onclick = () => App.setDay('');
-$('#btnSearch').onclick = () => {
-  const s = $('#search'); s.hidden = !s.hidden;
-  if (s.hidden) { s.value = ''; App.q = ''; App.render(); } else s.focus();
-};
-let qTimer;
-$('#search').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { App.q = e.target.value.trim(); App.shown = PAGE; App.render(); }, 200); });
-$('#moreBtn').onclick = () => { App.shown += PAGE; App.render(); };
-$('#btnMenu').onclick = async () => {
-  let info = '';
-  try { if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); info = `已使用 ${fmtSize(s.usage || 0)}`; } } catch (_) {}
-  let persisted = false; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; } catch (_) {}
-  showActions([
-    { label: '💾 导出备份（ZIP）', sub: '包含全部照片、录音和文字；换手机或清除浏览器前一定要备份', fn: exportBackup },
-    { label: '📥 导入备份', sub: '选之前导出的 ZIP 文件，相同的记录不会重复', fn: () => $('#importIn').click() },
-    { label: '📊 存储空间', sub: `${info || '无法读取'} · ${persisted ? '已设为持久保存' : '未设为持久保存（加到主屏幕后会更稳定）'}`, fn: askPersist },
-  ]);
-};
 
 /* ============ 启动 ============ */
-App.load();
+(async function boot() {
+  // 邀请链接：先记下来，登录后自动处理
+  const p = new URLSearchParams(location.search);
+  if (p.get('friend')) sessionStorage.setItem('pendFriend', p.get('friend'));
+  if (p.get('join')) sessionStorage.setItem('pendJoin', p.get('join'));
+  if (!initSupabase()) return;
+  sb.auth.onAuthStateChange((event, session) => {
+    // 注意：不能在这个回调里直接 await Supabase 的其他功能，所以用 setTimeout 延后执行
+    setTimeout(() => {
+      if (session && session.user) { if (!App.started) App.start(); }
+      else if (event === 'SIGNED_OUT' || !session) { App.stop(); show('#authScreen'); }
+    }, 0);
+  });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) {
+    show('#authScreen');
+    if (p.get('friend') || p.get('join')) { Auth.setMode('signup'); $('#aErr').style.color = 'var(--ok)'; $('#aErr').textContent = '朋友邀请你加入！先注册或登录，之后会自动加好友 / 加入圈子。'; }
+  }
+})();
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
